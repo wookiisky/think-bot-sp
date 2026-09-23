@@ -9,6 +9,7 @@ import {
   transitionAssistantBranch,
   withConversationMessages,
 } from '../../../src/domain/conversation/conversation-state';
+import { conversationRecordSchema } from '../../../src/domain/conversation/conversation-schema';
 
 const createConversation = () => withConversationMessages(
   createEmptyConversation('https://example.com', 'chat', 1),
@@ -24,6 +25,54 @@ const createConversation = () => withConversationMessages(
 );
 
 describe('conversation state', () => {
+  it.each([undefined, 'primary', 'secondary'])('chunk 更新 %s 复用未变消息和分支，同时保持完整校验路径的结果', (branchId) => {
+    const original = createConversation();
+    const latest = createLoadingAssistantMessage({
+      messageId: 'assistant-2',
+      branches: [{ id: 'latest', modelId: 'model-1', modelLabel: 'Latest', isPrimary: true }],
+      selectedBranchId: 'latest', retryFromMessageId: null, now: 2,
+    });
+    const conversation = withConversationMessages(original, [...original.messages, latest], 2);
+    const snapshot = structuredClone(conversation);
+    const next = transitionAssistantBranch(conversation, 'assistant-1', branchId, { type: 'chunk', chunk: '增量😀' }, 3);
+    const targetBranchId = branchId ?? 'primary';
+    const expectedMessage = {
+      ...snapshot.messages[0]!,
+      content: targetBranchId === 'primary' ? '增量😀' : '',
+      updatedAt: 3,
+      branches: snapshot.messages[0]!.branches.map((branch) => branch.id === targetBranchId
+        ? { ...branch, content: '增量😀', updatedAt: 3 }
+        : branch),
+    };
+    const expected = withConversationMessages(snapshot, [expectedMessage, snapshot.messages[1]!], 3);
+    expect(next).toEqual(expected);
+    expect(conversation).toEqual(snapshot);
+    expect(next.messages[1]).toBe(conversation.messages[1]);
+    const unchangedBranchIndex = targetBranchId === 'primary' ? 1 : 0;
+    expect(next.messages[0]!.branches[unchangedBranchIndex]).toBe(conversation.messages[0]!.branches[unchangedBranchIndex]);
+    expect(next.messages[0]).not.toBe(conversation.messages[0]);
+    expect(next.lastAssistantState).toEqual(conversation.lastAssistantState);
+  });
+
+  it.each([-1, 1.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1])('chunk 拒绝非法时间 %s 且不改变会话', (now) => {
+    const conversation = createConversation();
+    const snapshot = structuredClone(conversation);
+    expect(() => transitionAssistantBranch(conversation, 'assistant-1', 'primary', { type: 'chunk', chunk: 'text' }, now)).toThrow();
+    expect(conversation).toEqual(snapshot);
+  });
+
+  it('旧版默认分支经过完整解析后，chunk 仍镜像首个分支并推导最新摘要', () => {
+    const initial = createConversation();
+    const conversation = conversationRecordSchema.parse({
+      ...initial,
+      lastAssistantState: null,
+      messages: initial.messages.map((message) => ({ ...message, selectedBranchId: null })),
+    });
+    const next = transitionAssistantBranch(conversation, 'assistant-1', undefined, { type: 'chunk', chunk: 'answer' }, 2);
+    expect(next.messages[0]).toMatchObject({ selectedBranchId: 'primary', content: 'answer' });
+    expect(next.lastAssistantState).toEqual({ messageId: 'assistant-1', status: 'loading', summary: 'answer' });
+  });
+
   it.each(['done', 'error', 'cancelled'] as const)('选中分支的 chunk 和 %s 状态同时更新助手与最新摘要', (status) => {
     const original = createConversation();
     const streamed = transitionAssistantBranch(original, 'assistant-1', 'primary', { type: 'chunk', chunk: 'answer' }, 2);

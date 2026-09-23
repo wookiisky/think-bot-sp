@@ -491,11 +491,11 @@ describe('ChatThread', () => {
     });
     expect(screen.getByTestId('chat-message-actions-user-short').className).toContain('flex-row');
 
+    await user.hover(screen.getByTestId('branch-branch-short'));
     await waitFor(() => {
       expect(screen.getByTestId('branch-actions-branch-short')).toHaveAttribute('data-action-orientation', 'horizontal');
     });
     expect(screen.getByTestId('branch-actions-branch-short').className).toContain('flex-row');
-    await user.hover(screen.getByTestId('branch-branch-short'));
     expect(screen.getByTestId('branch-actions-branch-short').className).toContain('opacity-100');
     expect(screen.getByTestId('branch-actions-branch-short').parentElement?.className).toContain('top-1');
     expect(screen.getByTestId('branch-actions-branch-short').parentElement?.className).toContain('right-px');

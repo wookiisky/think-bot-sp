@@ -201,7 +201,10 @@ type BranchTransition =
   | { type: 'error' | 'cancelled'; errorMessage: string | null; durationMs: number | null }
   | { type: 'restart' };
 
-/** 主流和补充分支共用状态迁移；省略 branchId 时操作选中分支。 */
+/**
+ * 主流和补充分支共用状态迁移；省略 branchId 时操作选中分支。
+ * conversation 必须来自仓储完整解析或本模块的合法迁移；chunk 只改文本和时间，复用其余已验证结构。
+ */
 export const transitionAssistantBranch = (
   conversation: ConversationRecord,
   messageId: string,
@@ -222,9 +225,23 @@ export const transitionAssistantBranch = (
 
   let patch: Partial<BranchRecord>;
   switch (transition.type) {
-    case 'chunk':
-      patch = { content: branch.content + transition.chunk };
-      break;
+    case 'chunk': {
+      // ID、角色和分支集合均未变化，无需每个 chunk 再遍历校验、深拷贝整条历史。
+      const updatedAt = conversationRecordSchema.shape.updatedAt.parse(now);
+      const nextMessage = syncAssistantMessageFromSelectedBranch({
+        ...message,
+        branches: message.branches.map((item) => item.id === branch.id
+          ? { ...item, content: item.content + transition.chunk, updatedAt }
+          : item),
+      }, updatedAt);
+      const messages = conversation.messages.map((item) => item.id === messageId ? nextMessage : item);
+      return {
+        ...conversation,
+        messages,
+        lastAssistantState: buildLastAssistantState(messages),
+        updatedAt,
+      };
+    }
     case 'restart':
       patch = { content: '', status: 'loading', errorMessage: null, durationMs: null };
       break;

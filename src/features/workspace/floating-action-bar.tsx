@@ -75,43 +75,27 @@ export const FloatingActionBar = ({
   const [visibleCenterOffsetPx, setVisibleCenterOffsetPx] = useState<number | null>(null);
 
   useEffect(() => {
+    if (!visible) {
+      return;
+    }
+
     const ownerElement = resolveFloatingActionOwner(overlayRef.current, ownerSelector);
     if (!ownerElement) {
       return;
     }
-
-    const updateOrientation = () => {
-      setOrientation(resolveFloatingActionOrientation(ownerElement.clientHeight, actionCount, buttonSizePx));
-    };
-
-    updateOrientation();
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', updateOrientation);
-      return () => {
-        window.removeEventListener('resize', updateOrientation);
-      };
-    }
-
-    const resizeObserver = new ResizeObserver(() => {
-      updateOrientation();
-    });
-    resizeObserver.observe(ownerElement);
-    return () => {
-      resizeObserver.disconnect();
-    };
-  }, [actionCount, buttonSizePx, ownerSelector]);
-
-  useEffect(() => {
-    const overlayElement = overlayRef.current;
-    const ownerElement = resolveFloatingActionOwner(overlayElement, ownerSelector);
-    const viewportElement = scrollViewportRef?.current ?? null;
-    if (!overlayElement || !ownerElement || !viewportElement || orientation !== 'vertical' || verticalPositionMode !== 'visible-center') {
-      setVisibleCenterOffsetPx(null);
-      return;
-    }
-
+    const viewportElement = verticalPositionMode === 'visible-center' ? scrollViewportRef?.current : null;
     const halfActionBarHeight = resolveFloatingActionBarHeight(actionCount, buttonSizePx) / 2;
-    const updateVerticalPosition = () => {
+    let pendingFrameId: number | null = null;
+
+    // 同一次测量同时确定方向和位置，重新显示时不使用隐藏期间失效的布局。
+    const updateLayout = () => {
+      const nextOrientation = resolveFloatingActionOrientation(ownerElement.clientHeight, actionCount, buttonSizePx);
+      setOrientation(nextOrientation);
+      if (nextOrientation !== 'vertical' || !viewportElement) {
+        setVisibleCenterOffsetPx(null);
+        return;
+      }
+
       const ownerRect = ownerElement.getBoundingClientRect();
       const viewportRect = viewportElement.getBoundingClientRect();
       const ownerHeight = ownerRect.height > 0 ? ownerRect.height : Math.max(ownerRect.bottom - ownerRect.top, 0);
@@ -120,32 +104,38 @@ export const FloatingActionBar = ({
       const visibleCenterY = visibleBottom > visibleTop ? (visibleTop + visibleBottom) / 2 : ownerRect.top + ownerHeight / 2;
       const rawOffsetPx = visibleCenterY - ownerRect.top;
       const maxOffsetPx = Math.max(ownerHeight - halfActionBarHeight, halfActionBarHeight);
-      const nextOffsetPx = Math.min(Math.max(rawOffsetPx, halfActionBarHeight), maxOffsetPx);
-      setVisibleCenterOffsetPx(nextOffsetPx);
+      setVisibleCenterOffsetPx(Math.min(Math.max(rawOffsetPx, halfActionBarHeight), maxOffsetPx));
     };
 
-    updateVerticalPosition();
-    viewportElement.addEventListener('scroll', updateVerticalPosition, { passive: true });
-    window.addEventListener('resize', updateVerticalPosition);
+    // 滚动和尺寸变化可能在同一帧多次触发，只在下一帧读取一次最新布局。
+    const scheduleLayout = () => {
+      if (pendingFrameId !== null) {
+        return;
+      }
+      pendingFrameId = requestAnimationFrame(() => {
+        pendingFrameId = null;
+        updateLayout();
+      });
+    };
 
-    if (typeof ResizeObserver === 'undefined') {
-      return () => {
-        viewportElement.removeEventListener('scroll', updateVerticalPosition);
-        window.removeEventListener('resize', updateVerticalPosition);
-      };
+    updateLayout();
+    viewportElement?.addEventListener('scroll', scheduleLayout, { passive: true });
+    window.addEventListener('resize', scheduleLayout);
+    const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(scheduleLayout);
+    resizeObserver?.observe(ownerElement);
+    if (viewportElement) {
+      resizeObserver?.observe(viewportElement);
     }
 
-    const resizeObserver = new ResizeObserver(() => {
-      updateVerticalPosition();
-    });
-    resizeObserver.observe(ownerElement);
-    resizeObserver.observe(viewportElement);
     return () => {
-      viewportElement.removeEventListener('scroll', updateVerticalPosition);
-      window.removeEventListener('resize', updateVerticalPosition);
-      resizeObserver.disconnect();
+      viewportElement?.removeEventListener('scroll', scheduleLayout);
+      window.removeEventListener('resize', scheduleLayout);
+      resizeObserver?.disconnect();
+      if (pendingFrameId !== null) {
+        cancelAnimationFrame(pendingFrameId);
+      }
     };
-  }, [actionCount, buttonSizePx, orientation, ownerSelector, scrollViewportRef, verticalPositionMode]);
+  }, [actionCount, buttonSizePx, ownerSelector, scrollViewportRef, verticalPositionMode, visible]);
 
   return (
     <div

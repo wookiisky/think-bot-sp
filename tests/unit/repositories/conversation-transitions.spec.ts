@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createChromeLocalAdapter } from '../../../src/repositories/chrome-local-adapter';
 import { createConversationRepository } from '../../../src/repositories/conversation-repository';
+import { buildConversationStorageKey } from '../../../src/shared/storage-keys';
 import { createFakeStorageArea } from '../../helpers/fake-storage';
 
 const target = { normalizedUrl: 'https://example.com', promptTabId: 'chat', messageId: 'assistant-1' };
@@ -17,6 +18,40 @@ const setup = async () => {
 };
 
 describe('conversation transitions persistence', () => {
+  it('连续 chunk 复用已验证历史记录，失败写入不污染缓存或已返回快照', async () => {
+    const { storage, repo } = await setup();
+    await repo.appendAssistantMessage({
+      ...target, messageId: 'assistant-2',
+      initialBranches: [{ id: 'latest', modelId: 'model-1', modelLabel: 'Latest', isPrimary: true }],
+      selectedBranchId: 'latest', now: 2,
+    });
+    const before = await repo.getConversation(target.normalizedUrl, target.promptTabId);
+    const set = vi.spyOn(storage, 'set').mockRejectedValueOnce(new Error('write failed'));
+    await expect(repo.appendAssistantBranchChunk({ ...target, branchId: 'primary', chunk: 'lost', now: 3 })).rejects.toThrow('write failed');
+    await expect(repo.getConversation(target.normalizedUrl, target.promptTabId)).resolves.toBe(before);
+    const next = await repo.appendAssistantChunk({ ...target, chunk: 'first', now: 4 });
+    const final = await repo.appendAssistantBranchChunk({ ...target, branchId: 'primary', chunk: ' second', now: 5 });
+    expect(set).toHaveBeenCalledTimes(3);
+    expect(final.messages[0]?.content).toBe('first second');
+    expect(before?.messages[0]?.content).toBe('');
+    expect(next.messages[0]?.content).toBe('first');
+    expect(final.messages[1]).toBe(before?.messages[1]);
+    expect(final.lastAssistantState).toEqual(before?.lastAssistantState);
+    const coldRepo = createConversationRepository(createChromeLocalAdapter(storage));
+    await expect(coldRepo.getConversation(target.normalizedUrl, target.promptTabId)).resolves.toEqual(final);
+  });
+
+  it('未知存储数据仍在读取边界完整校验，非法历史结构不会被 chunk 保存', async () => {
+    const { storage, repo } = await setup();
+    const adapter = createChromeLocalAdapter(storage);
+    const key = buildConversationStorageKey(target.normalizedUrl, target.promptTabId);
+    const saved = await repo.getConversation(target.normalizedUrl, target.promptTabId);
+    await adapter.set({ [key]: { ...saved, messages: [saved!.messages[0], saved!.messages[0]] } });
+    const set = vi.spyOn(storage, 'set');
+    await expect(repo.appendAssistantBranchChunk({ ...target, branchId: 'primary', chunk: 'text', now: 2 })).rejects.toThrow('message id must be unique');
+    expect(set).not.toHaveBeenCalled();
+  });
+
   it('分支流更新同时持久化助手镜像与摘要', async () => {
     const { repo } = await setup();
     await repo.appendAssistantBranchChunk({ ...target, branchId: 'primary', chunk: 'answer', now: 2 });

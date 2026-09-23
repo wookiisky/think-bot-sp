@@ -1,25 +1,3540 @@
-{
-  "$schema": "https://ui.shadcn.com/schema.json",
-  "style": "radix-mira",
-  "rsc": false,
-  "tsx": true,
-  "tailwind": {
-    "config": "",
-    "css": "assets/styles/globals.css",
-    "baseColor": "zinc",
-    "cssVariables": true,
-    "prefix": ""
+[
+  {
+    "task": "quick_chat",
+    "req": {
+      "uid": 2100789788054392832,
+      "time": "2026-09-20T09:43:56.390000+08:00",
+      "timezone": "Asia/Shanghai",
+      "location": "39.961604,116.304613",
+      "lang": "zh-Hans",
+      "conversation": [
+        {
+          "role": "assistant",
+          "text": "行啊，想建个啥？日程、提醒还是待办？",
+          "meta": {
+            "req_id": "B9A77F37-E43E-463F-BF8C-42E2F4333235",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:41:46.274256+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "帮我创建一个早上9点半到10点半的周会日程，以及10点40到11点半的产品评审日程。",
+          "meta": {
+            "req_id": "EA9A7299-0D58-4814-A5FB-40FA9978D295",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:41:55.923000+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "早上九点的日程叫什么？大概开到几点？",
+          "meta": {
+            "req_id": "E5723072-8EB9-4D80-81F1-1EC8D4647715",
+            "task_id": "task_4CIWrxPXweDV9RUd7eIjSQ",
+            "created_at": "2026-09-20T09:41:58.148251+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "两个会连得挺紧啊。是今天吗？",
+          "meta": {
+            "req_id": "EA9A7299-0D58-4814-A5FB-40FA9978D295",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:42:17.282632+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "早上9点半到10点半的周会日程，以及10点40到11点半的产品评审日程。",
+          "meta": {
+            "req_id": "4B5CAE5B-AD2A-45EC-84F0-40933DE2E14A",
+            "task_id": "task_4CIWrxPXweDV9RUd7eIjSQ",
+            "created_at": "2026-09-20T09:42:33.812000+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "周会和产品评审都建到手机日历了。",
+          "meta": {
+            "req_id": "323442E3-17F8-4D6E-BADB-0D9D54A08C7D",
+            "task_id": "task_4CIWrxPXweDV9RUd7eIjSQ",
+            "created_at": "2026-09-20T09:43:03.713580+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "那你帮我查看一下今天手机日历的。",
+          "meta": {
+            "req_id": "6F404286-B627-44CA-9F91-6F2F1B4DC32F",
+            "task_id": "task_0AQkvs6Ivlk2yMgAlDHi0D",
+            "created_at": "2026-09-20T09:43:14.949000+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "那你帮我查看一下今天手机日历的上午10:00到11点有什么日程安排？",
+          "meta": {
+            "req_id": "4EB77CA7-AC3D-48AD-9F7B-B3E5BDDFDCB7",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:43:20.655000+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "十点那会儿正好卡在周会中间，十点半结束。",
+          "meta": {
+            "req_id": "4EB77CA7-AC3D-48AD-9F7B-B3E5BDDFDCB7",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:43:41.781858+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "帮我查看一下今天上午10:00到11点的手机日历有什么日程安排。",
+          "meta": {
+            "req_id": "B5516608-9B86-447C-B62F-97E24FCE691F",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:43:57.401000+08:00"
+          }
+        }
+      ]
+    },
+    "ret": {
+      "task_name": "quick_chat",
+      "resolved_config": {
+        "model": "bailian/qwen3.7-plus",
+        "llm_name": "qwen37",
+        "provider": "bailian"
+      },
+      "llm_result": {
+        "ok": true,
+        "latency_ms": 970,
+        "token_input": 2449,
+        "token_output": 13,
+        "text": "十点那场周会还没散呢，十点半才结束。",
+        "tool_calls": []
+      }
+    }
   },
-  "iconLibrary": "lucide",
-  "rtl": false,
-  "aliases": {
-    "components": "@/components",
-    "utils": "@/lib/utils",
-    "ui": "@/components/ui",
-    "lib": "@/lib",
-    "hooks": "@/hooks"
+  {
+    "task": "router",
+    "req": {
+      "uid": 2100789788054392832,
+      "time": "2026-09-20T09:43:56.390000+08:00",
+      "timezone": "Asia/Shanghai",
+      "location": "39.961604,116.304613",
+      "lang": "zh-Hans",
+      "conversation": [
+        {
+          "role": "assistant",
+          "text": "行啊，想建个啥？日程、提醒还是待办？",
+          "meta": {
+            "req_id": "B9A77F37-E43E-463F-BF8C-42E2F4333235",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:41:46.274256+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "帮我创建一个早上9点半到10点半的周会日程，以及10点40到11点半的产品评审日程。",
+          "meta": {
+            "req_id": "EA9A7299-0D58-4814-A5FB-40FA9978D295",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:41:55.923000+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "早上九点的日程叫什么？大概开到几点？",
+          "meta": {
+            "req_id": "E5723072-8EB9-4D80-81F1-1EC8D4647715",
+            "task_id": "task_4CIWrxPXweDV9RUd7eIjSQ",
+            "created_at": "2026-09-20T09:41:58.148251+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "两个会连得挺紧啊。是今天吗？",
+          "meta": {
+            "req_id": "EA9A7299-0D58-4814-A5FB-40FA9978D295",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:42:17.282632+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "早上9点半到10点半的周会日程，以及10点40到11点半的产品评审日程。",
+          "meta": {
+            "req_id": "4B5CAE5B-AD2A-45EC-84F0-40933DE2E14A",
+            "task_id": "task_4CIWrxPXweDV9RUd7eIjSQ",
+            "created_at": "2026-09-20T09:42:33.812000+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "周会和产品评审都建到手机日历了。",
+          "meta": {
+            "req_id": "323442E3-17F8-4D6E-BADB-0D9D54A08C7D",
+            "task_id": "task_4CIWrxPXweDV9RUd7eIjSQ",
+            "created_at": "2026-09-20T09:43:03.713580+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "那你帮我查看一下今天手机日历的。",
+          "meta": {
+            "req_id": "6F404286-B627-44CA-9F91-6F2F1B4DC32F",
+            "task_id": "task_0AQkvs6Ivlk2yMgAlDHi0D",
+            "created_at": "2026-09-20T09:43:14.949000+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "那你帮我查看一下今天手机日历的上午10:00到11点有什么日程安排？",
+          "meta": {
+            "req_id": "4EB77CA7-AC3D-48AD-9F7B-B3E5BDDFDCB7",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:43:20.655000+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "十点那会儿正好卡在周会中间，十点半结束。",
+          "meta": {
+            "req_id": "4EB77CA7-AC3D-48AD-9F7B-B3E5BDDFDCB7",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:43:41.781858+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "帮我查看一下今天上午10:00到11点的手机日历有什么日程安排。",
+          "meta": {
+            "req_id": "B5516608-9B86-447C-B62F-97E24FCE691F",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:43:57.401000+08:00"
+          }
+        }
+      ]
+    },
+    "ret": {
+      "task_name": "router",
+      "resolved_config": {
+        "model": "bailian/qwen3.7-plus",
+        "llm_name": "qwen37",
+        "provider": "bailian"
+      },
+      "llm_result": {
+        "ok": false,
+        "latency_ms": 10002,
+        "token_input": 0,
+        "token_output": 0,
+        "tool_calls": [],
+        "error_code": "RESPONSE_TIMEOUT",
+        "error_msg": "LlmTaskTimeoutError: llm task timeout: chunk_idle_timeout | caused_by=TimeoutError: TimeoutError() | caused_by=CancelledError: CancelledError() | caused_by=SSLWantReadError: The operation did not complete (read) (_ssl.c:2580)"
+      }
+    }
   },
-  "menuColor": "default-translucent",
-  "menuAccent": "subtle",
-  "registries": {}
-}
+  {
+    "task": "router",
+    "req": {
+      "uid": 2100789788054392832,
+      "time": "2026-09-20T09:43:56.390000+08:00",
+      "timezone": "Asia/Shanghai",
+      "location": "39.961604,116.304613",
+      "lang": "zh-Hans",
+      "conversation": [
+        {
+          "role": "assistant",
+          "text": "行啊，想建个啥？日程、提醒还是待办？",
+          "meta": {
+            "req_id": "B9A77F37-E43E-463F-BF8C-42E2F4333235",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:41:46.274256+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "帮我创建一个早上9点半到10点半的周会日程，以及10点40到11点半的产品评审日程。",
+          "meta": {
+            "req_id": "EA9A7299-0D58-4814-A5FB-40FA9978D295",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:41:55.923000+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "早上九点的日程叫什么？大概开到几点？",
+          "meta": {
+            "req_id": "E5723072-8EB9-4D80-81F1-1EC8D4647715",
+            "task_id": "task_4CIWrxPXweDV9RUd7eIjSQ",
+            "created_at": "2026-09-20T09:41:58.148251+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "两个会连得挺紧啊。是今天吗？",
+          "meta": {
+            "req_id": "EA9A7299-0D58-4814-A5FB-40FA9978D295",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:42:17.282632+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "早上9点半到10点半的周会日程，以及10点40到11点半的产品评审日程。",
+          "meta": {
+            "req_id": "4B5CAE5B-AD2A-45EC-84F0-40933DE2E14A",
+            "task_id": "task_4CIWrxPXweDV9RUd7eIjSQ",
+            "created_at": "2026-09-20T09:42:33.812000+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "周会和产品评审都建到手机日历了。",
+          "meta": {
+            "req_id": "323442E3-17F8-4D6E-BADB-0D9D54A08C7D",
+            "task_id": "task_4CIWrxPXweDV9RUd7eIjSQ",
+            "created_at": "2026-09-20T09:43:03.713580+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "那你帮我查看一下今天手机日历的。",
+          "meta": {
+            "req_id": "6F404286-B627-44CA-9F91-6F2F1B4DC32F",
+            "task_id": "task_0AQkvs6Ivlk2yMgAlDHi0D",
+            "created_at": "2026-09-20T09:43:14.949000+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "那你帮我查看一下今天手机日历的上午10:00到11点有什么日程安排？",
+          "meta": {
+            "req_id": "4EB77CA7-AC3D-48AD-9F7B-B3E5BDDFDCB7",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:43:20.655000+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "十点那会儿正好卡在周会中间，十点半结束。",
+          "meta": {
+            "req_id": "4EB77CA7-AC3D-48AD-9F7B-B3E5BDDFDCB7",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:43:41.781858+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "帮我查看一下今天上午10:00到11点的手机日历有什么日程安排。",
+          "meta": {
+            "req_id": "B5516608-9B86-447C-B62F-97E24FCE691F",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:43:57.401000+08:00"
+          }
+        }
+      ]
+    },
+    "ret": {
+      "task_name": "router",
+      "resolved_config": {
+        "model": "bailian/qwen3.7-plus",
+        "llm_name": "qwen37",
+        "provider": "bailian"
+      },
+      "llm_result": {
+        "ok": false,
+        "latency_ms": 10002,
+        "token_input": 0,
+        "token_output": 0,
+        "tool_calls": [],
+        "error_code": "RESPONSE_TIMEOUT",
+        "error_msg": "LlmTaskTimeoutError: llm task timeout: chunk_idle_timeout | caused_by=TimeoutError: TimeoutError() | caused_by=CancelledError: CancelledError() | caused_by=SSLWantReadError: The operation did not complete (read) (_ssl.c:2580)"
+      }
+    }
+  },
+  {
+    "task": "planner",
+    "req": {
+      "uid": 2100789788054392832,
+      "time": "2026-09-20T09:43:14.141000+08:00",
+      "timezone": "Asia/Shanghai",
+      "location": "39.961604,116.304613",
+      "lang": "zh-Hans",
+      "conversation": [
+        {
+          "role": "assistant",
+          "text": "下午三点的项目评审会已经帮你建到手机日历了，从三点到四点。",
+          "meta": {
+            "req_id": "3C7AD62B-75D3-44FD-89A5-2B5AB5E2C3D1",
+            "task_id": "task_3v40SSG3NtaGssBcKDMpiS",
+            "created_at": "2026-09-20T09:41:28.106769+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "帮我创建一个。",
+          "meta": {
+            "req_id": "B9A77F37-E43E-463F-BF8C-42E2F4333235",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:41:39.948000+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "帮我创建一个早上9点。",
+          "meta": {
+            "req_id": "E5723072-8EB9-4D80-81F1-1EC8D4647715",
+            "task_id": "task_4CIWrxPXweDV9RUd7eIjSQ",
+            "created_at": "2026-09-20T09:41:43.213000+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "行啊，想建个啥？日程、提醒还是待办？",
+          "meta": {
+            "req_id": "B9A77F37-E43E-463F-BF8C-42E2F4333235",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:41:46.274256+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "帮我创建一个早上9点半到10点半的周会日程，以及10点40到11点半的产品评审日程。",
+          "meta": {
+            "req_id": "EA9A7299-0D58-4814-A5FB-40FA9978D295",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:41:55.923000+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "早上九点的日程叫什么？大概开到几点？",
+          "meta": {
+            "req_id": "E5723072-8EB9-4D80-81F1-1EC8D4647715",
+            "task_id": "task_4CIWrxPXweDV9RUd7eIjSQ",
+            "created_at": "2026-09-20T09:41:58.148251+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "两个会连得挺紧啊。是今天吗？",
+          "meta": {
+            "req_id": "EA9A7299-0D58-4814-A5FB-40FA9978D295",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:42:17.282632+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "早上9点半到10点半的周会日程，以及10点40到11点半的产品评审日程。",
+          "meta": {
+            "req_id": "4B5CAE5B-AD2A-45EC-84F0-40933DE2E14A",
+            "task_id": "task_4CIWrxPXweDV9RUd7eIjSQ",
+            "created_at": "2026-09-20T09:42:33.812000+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "周会和产品评审都建到手机日历了。",
+          "meta": {
+            "req_id": "323442E3-17F8-4D6E-BADB-0D9D54A08C7D",
+            "task_id": "task_4CIWrxPXweDV9RUd7eIjSQ",
+            "created_at": "2026-09-20T09:43:03.713580+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "那你帮我查看一下今天手机日历的。",
+          "meta": {
+            "req_id": "6F404286-B627-44CA-9F91-6F2F1B4DC32F",
+            "task_id": "task_0AQkvs6Ivlk2yMgAlDHi0D",
+            "created_at": "2026-09-20T09:43:14.949000+08:00"
+          }
+        }
+      ],
+      "task_history": [
+        {
+          "uid": 2100789788054392832,
+          "type": "USER_INPUT",
+          "req_id": "6F404286-B627-44CA-9F91-6F2F1B4DC32F",
+          "step_id": "step_5INeM5Fj6Xi9O5MhiO7Hg2",
+          "task_id": "task_0AQkvs6Ivlk2yMgAlDHi0D",
+          "step_idx": 1,
+          "user_text": "那你帮我查看一下今天手机日历的。",
+          "created_at": "2026-09-20T01:43:14.949000Z"
+        },
+        {
+          "uid": 2100789788054392832,
+          "type": "THINK",
+          "action": "CALL_TOOL",
+          "reason": "",
+          "req_id": "6F404286-B627-44CA-9F91-6F2F1B4DC32F",
+          "step_id": "step_4v9daFN2wQmQxcfZVSGjBw",
+          "task_id": "task_0AQkvs6Ivlk2yMgAlDHi0D",
+          "step_idx": 2,
+          "created_at": "2026-09-20T01:43:46.769136Z",
+          "asst_msg_id": "asst_1aF1eZPDP2ZMSA7xtAsvxp"
+        },
+        {
+          "uid": 2100789788054392832,
+          "type": "TOOL_CALL",
+          "req_id": "6F404286-B627-44CA-9F91-6F2F1B4DC32F",
+          "step_id": "step_4TRfTigyPZb3vURzsObwT1",
+          "task_id": "task_0AQkvs6Ivlk2yMgAlDHi0D",
+          "step_idx": 3,
+          "tool_call": {
+            "name": "list_events",
+            "param": {
+              "end": "2026-09-20T23:59:59+08:00",
+              "start": "2026-09-20T00:00:00+08:00",
+              "provider": [
+                "phone"
+              ]
+            },
+            "version": 1,
+            "timezone": "Asia/Shanghai",
+            "tool_kind": "COMPOSITE",
+            "timeout_ms": 30000,
+            "provider_order": [
+              "phone"
+            ],
+            "composite_state": "PLANNED",
+            "execution_scope": "COMPOSITE_PARENT",
+            "tool_request_id": "tool_4TRfTigyPZb3vURzsObwT1",
+            "phone_ignored_fields": [],
+            "provider_tool_call_id": "call_10940c02cdde42a99c9738ef"
+          },
+          "created_at": "2026-09-20T01:43:46.769137Z"
+        },
+        {
+          "uid": 2100789788054392832,
+          "type": "TOOL_RESULT",
+          "req_id": "6F404286-B627-44CA-9F91-6F2F1B4DC32F",
+          "step_id": "step_5Va9eBlXmBHa7c6tz94ZR4",
+          "task_id": "task_0AQkvs6Ivlk2yMgAlDHi0D",
+          "step_idx": 6,
+          "tool_ret": {
+            "name": "list_events",
+            "result": {
+              "results": [],
+              "provider_errors": {
+                "phone": {
+                  "error_code": "LOCAL_TOOL_STALE_CANCELLED",
+                  "error_message": "A newer request arrived before the local tool was dispatched."
+                }
+              }
+            },
+            "status": "FAILED",
+            "composite_state": "COMPLETED",
+            "execution_scope": "COMPOSITE_PARENT",
+            "tool_request_id": "tool_4TRfTigyPZb3vURzsObwT1"
+          },
+          "created_at": "2026-09-20T01:43:46.827759Z"
+        }
+      ],
+      "tools": [
+        {
+          "name": "camera_shooting",
+          "description": "Captures an image using the device camera.",
+          "parameters": {
+            "type": "object"
+          }
+        },
+        {
+          "name": "clipboard",
+          "description": "Reads the current content from the system clipboard.",
+          "parameters": {
+            "type": "object"
+          }
+        },
+        {
+          "name": "create_contact",
+          "description": "Creates a new contact; select the address book with the required provider parameter (google/outlook).",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "Contact display name"
+              },
+              "email": {
+                "type": "string",
+                "description": "Contact email address (optional)"
+              },
+              "phone": {
+                "type": "string",
+                "description": "Contact phone number (optional)"
+              },
+              "provider": {
+                "enum": [
+                  "outlook"
+                ],
+                "type": "string",
+                "description": "Required. Contacts provider: 'google' or 'outlook'"
+              }
+            }
+          }
+        },
+        {
+          "name": "create_doc",
+          "description": "Create a new document with a title and Markdown content. Returns provider, doc_id, title and url. For notion, parent (the parent page id or URL) is required because Notion cannot create pages at the workspace root; for google and feishu, parent is an optional folder.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "title"
+            ],
+            "properties": {
+              "title": {
+                "type": "string",
+                "description": "Document title."
+              },
+              "parent": {
+                "type": "string",
+                "description": "Where to create it: for google a Drive folder id (default: My Drive root); for feishu a folder token (default: my space); for notion the parent page id or URL (required)."
+              },
+              "content": {
+                "type": "string",
+                "description": "Body in Markdown: # headings, - bullet and 1. numbered lists, > quotes, ``` code, [text](url) links, **bold**, | tables |. Optional (empty = blank document)."
+              },
+              "provider": {
+                "enum": [
+                  "feishu",
+                  "notion"
+                ],
+                "type": "string",
+                "description": "Required. Where to create the document."
+              }
+            }
+          }
+        },
+        {
+          "name": "create_event",
+          "description": "Creates a new calendar event; select the calendar with the required provider parameter. provider teams creates the event as a Microsoft Teams online meeting and returns the join URL. Attendees automatically receive invitations. recurrence/reminders/visibility are google-only. provider zoom creates a scheduled Zoom meeting and returns its join_url — no invitation emails are sent, share the join_url with participants yourself; attendees/recurrence/location are not supported for zoom. provider feishu attaches a Feishu video meeting to every event (onlineMeetingType=vc, join link in onlineMeetingUrl) and invites people, whole group chats and meeting rooms by id.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "summary",
+              "start",
+              "end"
+            ],
+            "properties": {
+              "end": {
+                "type": "string",
+                "description": "Event end time in RFC3339 format, e.g. 2026-03-10T11:00:00+08:00"
+              },
+              "start": {
+                "type": "string",
+                "description": "Event start time in RFC3339 format, e.g. 2026-03-10T10:00:00+08:00"
+              },
+              "summary": {
+                "type": "string",
+                "description": "Event summary(title)"
+              },
+              "location": {
+                "type": "string",
+                "description": "Event location (optional)"
+              },
+              "provider": {
+                "enum": [
+                  "outlook",
+                  "feishu",
+                  "phone"
+                ],
+                "type": "string",
+                "description": "Required. Calendar provider; requires the corresponding account to be connected"
+              },
+              "room_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "Meeting room id (omm_...)"
+                },
+                "description": "Only provider=feishu supports it: meeting room ids (omm_...) to book for the event, added as room attendees (same effect as putting the id in attendees). Other providers reject this parameter."
+              },
+              "attendees": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "email"
+                  ],
+                  "properties": {
+                    "email": {
+                      "type": "string",
+                      "description": "Attendee email address"
+                    },
+                    "display_name": {
+                      "type": "string",
+                      "description": "Attendee display name"
+                    }
+                  }
+                },
+                "description": "List of attendees. For provider=feishu give person_id instead of email: an ou_... open_id for a person, an oc_... group chat id to invite all members of a group, or an omm_... meeting room id to book a room (an id in email is still accepted). Phone calendar does not support attendees; this field is ignored."
+              },
+              "reminders": {
+                "type": "object",
+                "properties": {
+                  "overrides": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "method",
+                        "minutes"
+                      ],
+                      "properties": {
+                        "method": {
+                          "enum": [
+                            "email",
+                            "popup"
+                          ],
+                          "type": "string",
+                          "description": "Reminder method"
+                        },
+                        "minutes": {
+                          "type": "integer",
+                          "description": "Minutes before event to trigger reminder"
+                        }
+                      }
+                    },
+                    "description": "Custom reminder overrides"
+                  },
+                  "use_default": {
+                    "type": "boolean",
+                    "description": "Whether to use calendar default reminders"
+                  }
+                },
+                "description": "Reminder settings Phone calendar converts explicit minute offsets to local alarms; default-only settings are ignored."
+              },
+              "recurrence": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "RRULE string, e.g. RRULE:FREQ=WEEKLY;BYDAY=MO"
+                },
+                "description": "Recurrence rules in RRULE format Phone calendar supports one fully representable basic RRULE; unsupported or lossy rules are rejected before creation."
+              },
+              "visibility": {
+                "enum": [
+                  "default",
+                  "public",
+                  "private",
+                  "confidential"
+                ],
+                "type": "string",
+                "description": "Event visibility Phone calendar does not support visibility; this field is ignored."
+              },
+              "calendar_id": {
+                "type": "string",
+                "description": "Optional. Only provider=feishu supports it: the id of one of the user's calendars (a shared / subscribed calendar of another person), to read or manage events there; omit for the user's own default calendar. Other providers reject this parameter."
+              },
+              "description": {
+                "type": "string",
+                "description": "Event description (optional)"
+              }
+            }
+          }
+        },
+        {
+          "name": "create_tasks",
+          "description": "Creates one or more tasks (1-50) in ONE list of a single task service (collection_id applies to the whole batch; use separate calls for different lists). Same task fields for every service. All items are validated first (any invalid item rejects the whole batch, nothing is created); then tasks are created independently — check the per-task results in the response.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "tasks"
+            ],
+            "properties": {
+              "tasks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "title",
+                    "due"
+                  ],
+                  "properties": {
+                    "due": {
+                      "type": "string",
+                      "description": "Due time in RFC3339, e.g. 2026-08-20T18:00:00+08:00 (same format for every service)"
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "Task title"
+                    },
+                    "priority": {
+                      "enum": [
+                        "low",
+                        "normal",
+                        "high",
+                        "urgent"
+                      ],
+                      "type": "string",
+                      "description": "Priority, normalized across services (To Do has no 'urgent' — it is stored as 'high')"
+                    },
+                    "assignees": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "description": "Assignee user ID"
+                      },
+                      "description": "Assignee user IDs (ClickUp only; To Do tasks are always personal and will return an error if set)"
+                    },
+                    "description": {
+                      "type": "string",
+                      "description": "Task description / notes"
+                    }
+                  },
+                  "description": "One task"
+                },
+                "description": "Tasks to create (1-50), all in the collection_id above."
+              },
+              "provider": {
+                "enum": [
+                  "todo",
+                  "clickup"
+                ],
+                "type": "string",
+                "description": "Required. Task service: 'todo' (Microsoft To Do) or 'clickup' (ClickUp). Requires the corresponding account to be connected."
+              },
+              "collection_id": {
+                "type": "string",
+                "description": "Target list / List ID for every task in this batch. Required for ClickUp (call list_task_collections first); optional for Microsoft To Do (defaults to the default list)."
+              }
+            }
+          }
+        },
+        {
+          "name": "delete_contact",
+          "description": "Deletes one or more contacts by their IDs. Supports google (default) and outlook.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "resource_names"
+            ],
+            "properties": {
+              "provider": {
+                "enum": [
+                  "outlook"
+                ],
+                "type": "string",
+                "description": "Required. Contacts provider: 'google' or 'outlook'"
+              },
+              "resource_names": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "Contact identifier of the selected provider"
+                },
+                "description": "IDs of the contacts to delete: google resource names (e.g. [\"people/c12345\"]) or outlook contact IDs"
+              }
+            }
+          }
+        },
+        {
+          "name": "delete_doc",
+          "description": "Delete a document. google moves it to the Drive trash and notion archives the page (both recoverable by the user); feishu is not supported yet (the app lacks the drive permission), so delete feishu documents in Feishu. Returns provider, doc_id, success and a note.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "doc"
+            ],
+            "properties": {
+              "doc": {
+                "type": "string",
+                "description": "The document to operate on, as an id or a URL: for google a document id or a docs.google.com link; for feishu a docx id, a document URL or a wiki URL; for notion a page id or a page URL."
+              },
+              "provider": {
+                "enum": [
+                  "notion"
+                ],
+                "type": "string",
+                "description": "Required. Document provider; must match the provider the document belongs to."
+              }
+            }
+          }
+        },
+        {
+          "name": "delete_events",
+          "description": "Deletes one or more calendar events by their IDs. Supports google (default), outlook, teams and feishu. Passing an occurrence id of a recurring event cancels only that occurrence. Returns results, one per id, each with event_id, success and event: the event's details (summary, start, end, attendees, calendar_id, calendar_name) as they were right before deletion, so a confirmation can be shown without another lookup; event is null when it could not be read (already gone, no permission).",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "event_ids"
+            ],
+            "properties": {
+              "provider": {
+                "enum": [
+                  "outlook",
+                  "feishu",
+                  "phone"
+                ],
+                "type": "string",
+                "description": "Required. Calendar provider"
+              },
+              "event_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "Event ID"
+                },
+                "description": "IDs of the events to delete"
+              },
+              "calendar_id": {
+                "type": "string",
+                "description": "Optional. Only provider=feishu supports it: the id of one of the user's calendars (a shared / subscribed calendar of another person), to read or manage events there; omit for the user's own default calendar. Other providers reject this parameter. Phone calendar ignores this field."
+              }
+            }
+          }
+        },
+        {
+          "name": "delete_tasks",
+          "description": "Deletes one or more tasks (1-50 ids) from a single task service. Deletions are attempted independently — check the per-task results in the response. WARNING: on Microsoft To Do deletion is permanent (no recycle bin); on ClickUp tasks go to the trash and can be restored in the UI.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "task_ids"
+            ],
+            "properties": {
+              "provider": {
+                "enum": [
+                  "todo",
+                  "clickup"
+                ],
+                "type": "string",
+                "description": "Required. Task service: 'todo' (Microsoft To Do) or 'clickup' (ClickUp). Requires the corresponding account to be connected."
+              },
+              "task_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "Task ID"
+                },
+                "description": "IDs of the tasks to delete (1-50)"
+              },
+              "collection_id": {
+                "type": "string",
+                "description": "Task collection ID from list_task_collections (a To Do list, or a ClickUp List). Omit to include tasks from every collection: all To Do lists, or the whole ClickUp workspace."
+              }
+            }
+          }
+        },
+        {
+          "name": "feishu_list_calendars",
+          "description": "List the user's Feishu calendars: the primary calendar plus shared / subscribed calendars of other people. Use a calendar_id with the unified calendar tools (provider=feishu, calendar_id=...) to read or manage events on that calendar; omit calendar_id for the primary calendar. Returns each calendar's calendar_id, summary, description, type, role, is_primary and is_third_party, plus has_more / next_page_token.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "page_token": {
+                "type": "string",
+                "description": "Opaque pagination cursor from a previous call."
+              }
+            }
+          }
+        },
+        {
+          "name": "feishu_list_room_availability",
+          "description": "Lists Feishu meeting rooms with their busy slots inside a time range and whether each room is free for the whole range, in one call. Pass just time_min / time_max (RFC3339, at most 7 days apart); set only_free=true to get only rooms free for the entire range. Without keyword / room_level_id all rooms are listed; pass keyword (room, building or floor name) or room_level_id to narrow down. Returns each room's room_id (omm_...), name, capacity, location path, enabled flag, busy[], free (true / false) and status (free, busy, or unknown when the room could not be checked; rely on status); a room_id doubles as a calendar-event attendee id that books the room. Each busy slot has start / end as Feishu returns them (RFC3339 with the calendar's offset) plus start_local / end_local, the same moments in the user's timezone for display. Checks up to 200 rooms per call; truncated=true with a note when there were more or time ran out.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "time_min",
+              "time_max"
+            ],
+            "properties": {
+              "keyword": {
+                "type": "string",
+                "description": "Optional: room name, or building / floor name to narrow the list."
+              },
+              "time_max": {
+                "type": "string",
+                "description": "Range end (RFC3339), at most 7 days after time_min."
+              },
+              "time_min": {
+                "type": "string",
+                "description": "Range start (RFC3339), e.g. 2026-09-11T10:00:00+08:00."
+              },
+              "only_free": {
+                "type": "boolean",
+                "description": "true = return only rooms with no busy slot in the range (default false: all rooms, each with free and status)."
+              },
+              "room_level_id": {
+                "type": "string",
+                "description": "Optional: only rooms under this level (building / floor) id."
+              }
+            }
+          }
+        },
+        {
+          "name": "feishu_query_free_busy",
+          "description": "Query busy time slots of Feishu users (open_ids, ou_...) and/or meeting rooms (room_ids, omm_...) within a time range of at most 90 days. Empty open_ids and room_ids = the user themself. Returns busy intervals per user / room; a gap where nobody is busy is a candidate meeting time. Each busy slot has start / end as Feishu returns them (RFC3339 with the calendar's offset) plus start_local / end_local, the same moments in the user's timezone for display.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "time_min",
+              "time_max"
+            ],
+            "properties": {
+              "open_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "open_id"
+                },
+                "description": "User open_ids (ou_...) to query; open_ids + room_ids at most 20 in total."
+              },
+              "room_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "room_id"
+                },
+                "description": "Meeting room ids (omm_...) to query."
+              },
+              "time_max": {
+                "type": "string",
+                "description": "Range end (RFC3339), at most 90 days after time_min."
+              },
+              "time_min": {
+                "type": "string",
+                "description": "Range start (RFC3339)."
+              }
+            }
+          }
+        },
+        {
+          "name": "get_chat_me",
+          "description": "Get the authorized user's own identity in one or several providers (provider is a list; results are grouped per provider in results[]). Returns provider, user_id (compare it with message sender_id to tell the user's own messages; use it as to_user_id to message yourself), name and email.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider"
+            ],
+            "properties": {
+              "provider": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "feishu"
+                  ],
+                  "type": "string"
+                },
+                "description": "Required. Providers to look up."
+              }
+            }
+          }
+        },
+        {
+          "name": "get_chat_messages",
+          "description": "Read the most recent messages of one chat, newest first. Address the chat with chat_id or, for a 1-on-1 chat, with the other person's peer_user_id (exactly one of the two). Returns account_id (your own user id in this provider, same namespace as sender_id), chat {chat_id, chat_type, name, peer_user_id (the verified other person of a 1-on-1 chat)} even when there are no messages, messages, each with provider, message_id, chat_id, chat_name, chat_type, sender_id, sender_name, is_owner (sent by the user themself), is_bot, is_system (join / rename and other system notices), subtype (the platform's raw message kind when not plain text), text, thread_root_id (the thread's root, itself when not in a thread), parent_message_id (direct parent, empty when none), has_replies (true / false / null when the platform does not tell), reply_count, create_time (UTC) and create_time_local (user's timezone), plus has_more and next_page_token (bound to this chat and filter; a token from another call is rejected). When the 1-on-1 chat with peer_user_id cannot be located the call fails with not-found instead of widening the search. Pass message ids and chat ids back unchanged when replying or reading a thread.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider"
+            ],
+            "properties": {
+              "limit": {
+                "type": "integer",
+                "description": "Max messages (1-50, default 20)."
+              },
+              "chat_id": {
+                "type": "string",
+                "description": "The chat id as returned by the chat list (opaque; teams channel ids look like team_id/channel_id). For feishu a person's open_id (ou_...) also works to address the 1-on-1 chat with them."
+              },
+              "end_time": {
+                "type": "string",
+                "description": "Optional: only messages sent before this time (RFC3339; fractional seconds are accepted and rounded up to the second)."
+              },
+              "provider": {
+                "enum": [
+                  "feishu"
+                ],
+                "type": "string",
+                "description": "Required. Provider the chat belongs to."
+              },
+              "page_token": {
+                "type": "string",
+                "description": "Opaque pagination cursor from a previous call's next_page_token (same provider)."
+              },
+              "start_time": {
+                "type": "string",
+                "description": "Optional: only messages sent at or after this time (RFC3339; fractional seconds are accepted and rounded down to the second)."
+              },
+              "peer_user_id": {
+                "type": "string",
+                "description": "The other person's user id (sender_id / user_id values of this provider) to read your 1-on-1 chat with them. Mutually exclusive with chat_id."
+              }
+            }
+          }
+        },
+        {
+          "name": "get_chat_messages_by_ids",
+          "description": "Fetch specific messages by id, e.g. search hits, without scanning the chat. Returns results, one per requested ref in the same order, each with success, chat_id, message_id and message (the full message in the same shape as reading a chat, including thread_root_id, or null with error when it could not be read). slack and teams message ids do not identify the chat, so every ref needs chat_id there; feishu needs only message_id. teams channel replies are not addressable by id (read the thread by its root instead).",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "refs"
+            ],
+            "properties": {
+              "refs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "message_id"
+                  ],
+                  "properties": {
+                    "chat_id": {
+                      "type": "string",
+                      "description": "The chat the message lives in (required for slack and teams; teams channel ids look like team_id/channel_id)."
+                    },
+                    "message_id": {
+                      "type": "string",
+                      "description": "Required. The message id as returned by this provider."
+                    }
+                  }
+                },
+                "description": "Required. 1-20 messages to fetch."
+              },
+              "provider": {
+                "enum": [
+                  "feishu"
+                ],
+                "type": "string",
+                "description": "Required. Provider the messages belong to."
+              }
+            }
+          }
+        },
+        {
+          "name": "get_chat_thread",
+          "description": "Read the replies under one message (its thread), oldest first. Returns root (the message itself, on the first page) and messages (its replies, deduplicated, in the same shape as reading a chat with thread_root_id / parent_message_id / has_replies), plus has_more and next_page_token. teams supports threads only in channels.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "chat_id",
+              "message_id"
+            ],
+            "properties": {
+              "limit": {
+                "type": "integer",
+                "description": "Max replies (1-50, default 20)."
+              },
+              "chat_id": {
+                "type": "string",
+                "description": "The chat id as returned by the chat list (opaque; teams channel ids look like team_id/channel_id). For feishu a person's open_id (ou_...) also works to address the 1-on-1 chat with them."
+              },
+              "provider": {
+                "enum": [
+                  "feishu"
+                ],
+                "type": "string",
+                "description": "Required. Provider the message belongs to."
+              },
+              "message_id": {
+                "type": "string",
+                "description": "The parent message id whose replies to read."
+              },
+              "page_token": {
+                "type": "string",
+                "description": "Opaque pagination cursor from a previous call's next_page_token (same provider)."
+              }
+            }
+          }
+        },
+        {
+          "name": "get_chat_users",
+          "description": "Look up up to 10 people of one provider by their ids (values seen as sender_id, from_user_id or member user_id) and get their names. Returns results, one per requested id in the same order, each with success, user_id (the id as requested) and user {provider, user_id, name, email, is_bot} (null when the id could not be resolved, then error says why). feishu resolves people (ou_...) within the app's contact scope and marks app ids (cli_...) as bots without a name; teams cannot look up users by id (no directory permission).",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "user_ids"
+            ],
+            "properties": {
+              "provider": {
+                "enum": [
+                  "feishu"
+                ],
+                "type": "string",
+                "description": "Required. Provider the ids belong to (slack, feishu; teams returns an error)."
+              },
+              "user_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Required. 1-10 user ids of that provider."
+              }
+            }
+          }
+        },
+        {
+          "name": "get_contact",
+          "description": "Gets a single contact by its ID; select the address book with the required provider parameter (google/outlook).",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "resource_name"
+            ],
+            "properties": {
+              "provider": {
+                "enum": [
+                  "outlook"
+                ],
+                "type": "string",
+                "description": "Required. Contacts provider: 'google' or 'outlook'; must match the provider the contact ID came from"
+              },
+              "resource_name": {
+                "type": "string",
+                "description": "Contact identifier: google resource name (e.g. people/c12345), or the contact ID from list/search of outlook"
+              }
+            }
+          }
+        },
+        {
+          "name": "get_doc",
+          "description": "Read one document as Markdown. Returns provider, doc_id, title, url, content (Markdown: headings, lists, quotes, code, tables, links, bold), truncated (true when the body was cut) and modified_time; with with_blocks=true also blocks (block_id, type, text) for feishu and notion, which block-level edits refer to (google has no blocks).",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "doc"
+            ],
+            "properties": {
+              "doc": {
+                "type": "string",
+                "description": "The document to operate on, as an id or a URL: for google a document id or a docs.google.com link; for feishu a docx id, a document URL or a wiki URL; for notion a page id or a page URL."
+              },
+              "provider": {
+                "enum": [
+                  "feishu",
+                  "notion"
+                ],
+                "type": "string",
+                "description": "Required. Document provider; must match the provider the document belongs to."
+              },
+              "with_blocks": {
+                "type": "boolean",
+                "description": "true = also return the block list (block_id, type, text) for feishu and notion, needed for block-level edits (default false)."
+              }
+            }
+          }
+        },
+        {
+          "name": "get_event",
+          "description": "Retrieves a specific calendar event by ID; select the calendar with the required provider parameter. For a recurring event, an occurrence id returns that single occurrence with its current time and status (event_type occurrence / exception; a cancelled occurrence has status cancelled); the series id returns the series with its recurrence rule (event_type seriesMaster). Attendees carry person_id, email (real mailbox only), displayName, kind (person / room / group) and is_self. The event also carries calendar_id and calendar_name.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "event_id"
+            ],
+            "properties": {
+              "event_id": {
+                "type": "string",
+                "description": "ID of the event to retrieve"
+              },
+              "provider": {
+                "enum": [
+                  "outlook",
+                  "feishu",
+                  "phone"
+                ],
+                "type": "string",
+                "description": "Required. Calendar provider; must match the provider the event ID came from"
+              },
+              "calendar_id": {
+                "type": "string",
+                "description": "Optional. Only provider=feishu supports it: the id of one of the user's calendars (a shared / subscribed calendar of another person), to read or manage events there; omit for the user's own default calendar. Other providers reject this parameter. Phone calendar ignores this field."
+              }
+            }
+          }
+        },
+        {
+          "name": "get_hotel",
+          "description": "Searches for hotels near a location. location is a place name / address / landmark, or the user's current position as 'lat,lng' coordinates (use coordinates for 'nearby' requests). Optional keyword narrows by cuisine, brand or name (e.g. 'Indian food', '海底捞'); put it in keyword, not in location.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "location",
+              "radius",
+              "language",
+              "max_results"
+            ],
+            "properties": {
+              "radius": {
+                "type": "number",
+                "description": "Search radius in meters"
+              },
+              "keyword": {
+                "type": "string",
+                "description": "Optional: cuisine, brand or name to filter by (e.g. 'Indian food', 'ramen', 'Hilton'). Leave empty to list all hotels nearby."
+              },
+              "language": {
+                "type": "string",
+                "description": "Language code, must be in BCP-47 format"
+              },
+              "location": {
+                "type": "string",
+                "description": "Where to search around: a place name, address or landmark (e.g. 'Tiananmen Square, Beijing'), or coordinates as 'lat,lng' (e.g. '39.961120,116.304715') for the user's current position. Coordinates only — do not append other words here."
+              },
+              "max_results": {
+                "type": "integer",
+                "description": "Maximum number of results to return"
+              }
+            }
+          }
+        },
+        {
+          "name": "get_mail_by_id",
+          "description": "Retrieves a single email by its message ID; select the mailbox with the required provider parameter (google/outlook/imap).",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "message_id"
+            ],
+            "properties": {
+              "account": {
+                "type": "string",
+                "description": "Email address of the mailbox (imap only, optional): an imap message_id already encodes its mailbox and routes automatically, so this is normally omitted; if provided it must match the account inside message_id"
+              },
+              "provider": {
+                "enum": [
+                  "outlook"
+                ],
+                "type": "string",
+                "description": "Required. Mail provider: 'google' (Gmail), 'outlook' or 'imap' (generic IMAP mailbox); must match the provider the message ID came from"
+              },
+              "message_id": {
+                "type": "string",
+                "description": "Email message ID to retrieve, exactly as returned by get_mail_list of the same provider (imap ids are opaque composite ids that already encode the source mailbox — pass them back unchanged; they expire if the mailbox is renumbered, then re-run get_mail_list)"
+              }
+            }
+          }
+        },
+        {
+          "name": "get_mail_list",
+          "description": "Retrieves emails from the user's mailbox(es); query one or both providers via the required provider list parameter. Results are grouped per provider in results[].",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider"
+            ],
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Gmail filter query syntax for both google and outlook (e.g. in:anywhere|archive|important|starred|sent|unread|read, after:1388552400, before:1391230800, after:2014/01/01, before:2014/02/01, newer_than:7d, older_than:1m, subject:report, from:someone, has:attachment, free text) , invalid query: after:2026/03/31 12:00(hour is not supported), label:SENT(should use in:sent). outlook limitations: OR and -exclusion are not supported, and read/star status (is:unread etc.) cannot be combined with keyword terms (free text/subject:/from:/to:) in one query. imap limitations: searches the inbox by default (in:sent switches to the Sent folder; other in: values unsupported), keyword terms match best-effort (no relevance ranking), and only date operators plus from:/to:/subject:/body:/free text are supported"
+              },
+              "account": {
+                "type": "string",
+                "description": "Email address of the IMAP mailbox to read (imap only). Omit to read across all connected imap mailboxes: results are merged sorted by date, each message carries an 'account' field marking its mailbox, failed mailboxes are listed in account_errors without failing the whole call, max_results applies per mailbox, and pagination is unavailable. Pass an address to query and paginate a single mailbox"
+              },
+              "provider": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "outlook"
+                  ],
+                  "type": "string"
+                },
+                "description": "Required. Mail providers to query, e.g. [\"google\"] or [\"google\",\"outlook\"]; each requires the corresponding account to be connected. 'imap' is a generic IMAP mailbox connected with an app password/authorization code"
+              },
+              "page_token": {
+                "type": "string",
+                "description": "Pagination token: pass next_page_token from the previous response to fetch the next page (all providers). For imap, paging requires 'account' — the multi-mailbox aggregated mode does not paginate"
+              },
+              "max_results": {
+                "type": "integer",
+                "description": "Maximum number of emails to retrieve"
+              }
+            }
+          }
+        },
+        {
+          "name": "get_restaurant",
+          "description": "Searches for restaurants near a location. location is a place name / address / landmark, or the user's current position as 'lat,lng' coordinates (use coordinates for 'nearby' requests). Optional keyword narrows by cuisine, brand or name (e.g. 'Indian food', '海底捞'); put it in keyword, not in location.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "location",
+              "radius",
+              "language",
+              "max_results"
+            ],
+            "properties": {
+              "radius": {
+                "type": "number",
+                "description": "Search radius in meters"
+              },
+              "keyword": {
+                "type": "string",
+                "description": "Optional: cuisine, brand or name to filter by (e.g. 'Indian food', 'ramen', 'Hilton'). Leave empty to list all restaurants nearby."
+              },
+              "language": {
+                "type": "string",
+                "description": "Language code, must be in BCP-47 format"
+              },
+              "location": {
+                "type": "string",
+                "description": "Where to search around: a place name, address or landmark (e.g. 'Tiananmen Square, Beijing'), or coordinates as 'lat,lng' (e.g. '39.961120,116.304715') for the user's current position. Coordinates only — do not append other words here."
+              },
+              "max_results": {
+                "type": "integer",
+                "description": "Maximum number of results to return"
+              }
+            }
+          }
+        },
+        {
+          "name": "get_task",
+          "description": "Gets a single task by ID.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "task_id"
+            ],
+            "properties": {
+              "task_id": {
+                "type": "string",
+                "description": "Task ID"
+              },
+              "provider": {
+                "enum": [
+                  "todo",
+                  "clickup"
+                ],
+                "type": "string",
+                "description": "Required. Task service: 'todo' (Microsoft To Do) or 'clickup' (ClickUp). Requires the corresponding account to be connected."
+              },
+              "collection_id": {
+                "type": "string",
+                "description": "Task collection ID from list_task_collections (a To Do list, or a ClickUp List). Omit to include tasks from every collection: all To Do lists, or the whole ClickUp workspace."
+              }
+            }
+          }
+        },
+        {
+          "name": "get_weather",
+          "description": "Retrieves current weather for the given location.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "location",
+              "language"
+            ],
+            "properties": {
+              "aqi": {
+                "type": "boolean",
+                "description": "Whether to include air quality index. default false"
+              },
+              "date": {
+                "type": "string",
+                "description": "Start date for the weather forecast. format: YYYY-MM-DD. If omitted, defaults to today."
+              },
+              "days": {
+                "type": "integer",
+                "description": "Number of days to forecast. default 1. If date is provided, forecast starts from that date; otherwise starts from today."
+              },
+              "alerts": {
+                "type": "boolean",
+                "description": "Whether to include weather alerts. default false"
+              },
+              "language": {
+                "type": "string",
+                "description": "Language code for the weather description text. Supported values: zh-Hans (Simplified Chinese), zh-Hant (Traditional Chinese), en, ja, ko, fr, de, es, it, nl, pt, pl, ru, ar. Defaults to en when omitted or unsupported."
+              },
+              "location": {
+                "type": "string",
+                "description": "City and country e.g. Bogotá, Colombia"
+              }
+            }
+          }
+        },
+        {
+          "name": "get_web_url_content",
+          "description": "get web page content of given url",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "url"
+            ],
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri",
+                "description": "url to crawl, only support http/https。"
+              }
+            }
+          }
+        },
+        {
+          "name": "ios_reminder_create",
+          "description": "Creates one or more reminders on phone reminder.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "reminders"
+            ],
+            "properties": {
+              "reminders": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "title"
+                  ],
+                  "properties": {
+                    "notes": {
+                      "type": "string",
+                      "description": "Optional reminder notes."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "Reminder title. It must contain non-whitespace characters."
+                    },
+                    "alarms": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "type",
+                          "absolute_at"
+                        ],
+                        "properties": {
+                          "type": {
+                            "enum": [
+                              "absolute"
+                            ],
+                            "type": "string",
+                            "description": "Reminder alarms currently support only absolute date-time values."
+                          },
+                          "absolute_at": {
+                            "type": "string",
+                            "description": "Alarm date and time in ISO 8601 format."
+                          }
+                        }
+                      },
+                      "description": "Optional absolute-time alarms for the reminder."
+                    },
+                    "due_at": {
+                      "type": "object",
+                      "required": [
+                        "precision",
+                        "date"
+                      ],
+                      "properties": {
+                        "date": {
+                          "type": "string",
+                          "description": "Local due date in YYYY-MM-DD format."
+                        },
+                        "time": {
+                          "type": "string",
+                          "description": "Optional local due time in HH:mm:ss format. Required by business validation when precision is datetime."
+                        },
+                        "iso8601": {
+                          "type": "string",
+                          "description": "Optional ISO 8601 date-time representation. It must be consistent with date, time, and time_zone."
+                        },
+                        "precision": {
+                          "enum": [
+                            "date",
+                            "datetime"
+                          ],
+                          "type": "string",
+                          "description": "Precision of the due value. date means no specific time; datetime means both date and time are provided."
+                        },
+                        "time_zone": {
+                          "type": "string",
+                          "description": "Optional IANA time-zone identifier, for example Asia/Shanghai."
+                        }
+                      },
+                      "description": "Optional due-date definition. Date-only values must not be converted to midnight date-time values."
+                    },
+                    "priority": {
+                      "type": "integer",
+                      "description": "Optional EventKit priority: 0 none, 1 high, 5 medium, or 9 low."
+                    },
+                    "reminder_list_id": {
+                      "type": "string",
+                      "description": "Optional target reminder list identifier. When omitted, the default EventKit reminder list is used."
+                    }
+                  }
+                },
+                "description": "The reminders to create. Each item is executed and returned independently."
+              }
+            }
+          }
+        },
+        {
+          "name": "ios_reminder_delete",
+          "description": "Deletes one or more explicitly identified reminders from phone reminder.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "targets"
+            ],
+            "properties": {
+              "targets": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "calendar_item_identifier"
+                  ],
+                  "properties": {
+                    "calendar_item_identifier": {
+                      "type": "string",
+                      "description": "The EventKit calendar item identifier of the reminder to delete."
+                    }
+                  }
+                },
+                "description": "The reminders to delete. Each target is executed and returned independently."
+              }
+            }
+          }
+        },
+        {
+          "name": "ios_reminder_list",
+          "description": "Lists reminders from phone reminder. Results can be filtered by reminder list, completion status, due-date range, and completion-date range.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "limit": {
+                "type": "integer",
+                "description": "Optional maximum number of reminders to return. The client applies its default and maximum limits when omitted."
+              },
+              "due_end": {
+                "type": "string",
+                "description": "Optional exclusive upper bound of the due-date range. Use YYYY-MM-DD for date-only values or ISO 8601 for date-time values."
+              },
+              "due_start": {
+                "type": "string",
+                "description": "Optional inclusive lower bound of the due-date range. Use YYYY-MM-DD for date-only values or ISO 8601 for date-time values."
+              },
+              "is_completed": {
+                "type": "boolean",
+                "description": "Optional completion-state filter. true returns completed reminders; false returns incomplete reminders."
+              },
+              "completion_end": {
+                "type": "string",
+                "description": "Optional exclusive upper bound of the completion-date range in ISO 8601 format."
+              },
+              "completion_start": {
+                "type": "string",
+                "description": "Optional inclusive lower bound of the completion-date range in ISO 8601 format."
+              },
+              "reminder_list_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Optional reminder list identifiers to query. An empty or omitted array queries all accessible reminder lists."
+              }
+            }
+          }
+        },
+        {
+          "name": "ios_reminder_list_lists",
+          "description": "Lists all reminder lists accessible through phone reminder, including their identifiers, names, colors, types, sources, subscription states, and writability.",
+          "parameters": {
+            "type": "object"
+          }
+        },
+        {
+          "name": "ios_reminder_update",
+          "description": "Updates one reminder through phone reminder, including changing its fields, marking it completed, or marking it incomplete. Only fields listed in field_mask are modified.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "calendar_item_identifier",
+              "patch"
+            ],
+            "properties": {
+              "patch": {
+                "type": "object",
+                "required": [
+                  "field_mask",
+                  "values"
+                ],
+                "properties": {
+                  "values": {
+                    "type": "object",
+                    "properties": {
+                      "notes": {
+                        "type": "string",
+                        "description": "New reminder notes. A null value clears notes when notes is included in field_mask."
+                      },
+                      "title": {
+                        "type": "string",
+                        "description": "New reminder title."
+                      },
+                      "alarms": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "type",
+                            "absolute_at"
+                          ],
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "absolute"
+                              ],
+                              "type": "string",
+                              "description": "Reminder alarms currently support only absolute date-time values."
+                            },
+                            "absolute_at": {
+                              "type": "string",
+                              "description": "Alarm date and time in ISO 8601 format."
+                            }
+                          }
+                        },
+                        "description": "New alarm collection. An empty array removes all alarms when alarms is included in field_mask."
+                      },
+                      "due_at": {
+                        "type": "object",
+                        "required": [
+                          "precision",
+                          "date"
+                        ],
+                        "properties": {
+                          "date": {
+                            "type": "string",
+                            "description": "Local due date in YYYY-MM-DD format."
+                          },
+                          "time": {
+                            "type": "string",
+                            "description": "Optional local due time in HH:mm:ss format. Required by business validation when precision is datetime."
+                          },
+                          "iso8601": {
+                            "type": "string",
+                            "description": "Optional ISO 8601 date-time representation."
+                          },
+                          "precision": {
+                            "enum": [
+                              "date",
+                              "datetime"
+                            ],
+                            "type": "string",
+                            "description": "Precision of the new due value."
+                          },
+                          "time_zone": {
+                            "type": "string",
+                            "description": "Optional IANA time-zone identifier."
+                          }
+                        },
+                        "description": "New due-date definition. A null value clears the due date when due_at is included in field_mask."
+                      },
+                      "priority": {
+                        "type": "integer",
+                        "description": "New EventKit priority: 0 none, 1 high, 5 medium, or 9 low."
+                      },
+                      "is_completed": {
+                        "type": "boolean",
+                        "description": "true marks the reminder completed; false marks it incomplete."
+                      },
+                      "reminder_list_id": {
+                        "type": "string",
+                        "description": "Identifier of the writable reminder list to which the reminder will be moved."
+                      }
+                    },
+                    "description": "New values for fields selected by field_mask. Fields not included in field_mask are ignored."
+                  },
+                  "field_mask": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "title",
+                        "reminder_list_id",
+                        "due_at",
+                        "notes",
+                        "priority",
+                        "alarms",
+                        "is_completed"
+                      ],
+                      "type": "string"
+                    },
+                    "description": "Fields that must be updated. Supported values are title, reminder_list_id, due_at, notes, priority, alarms, and is_completed."
+                  }
+                },
+                "description": "Patch definition. Only fields included in field_mask may be modified."
+              },
+              "calendar_item_identifier": {
+                "type": "string",
+                "description": "The EventKit calendar item identifier of the reminder to update."
+              }
+            }
+          }
+        },
+        {
+          "name": "list_chat_capabilities",
+          "description": "Declare what each chat provider supports so you can pick an approach without trying and failing. Returns results, one per provider, each with capabilities: dm_enumeration (whether 1-on-1 chats can be listed), dm_by_peer (whether a 1-on-1 chat can be read by the other person's id, and any condition), author_filter (whether searches can filter by sender), threads (full / channel_only / none), message_by_id (what a ref needs to fetch a message by id), time_filter (precision and caveats) and search_text (full / summary).",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider"
+            ],
+            "properties": {
+              "provider": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "feishu"
+                  ],
+                  "type": "string"
+                },
+                "description": "Required. Providers to describe."
+              }
+            }
+          }
+        },
+        {
+          "name": "list_chat_members",
+          "description": "List the members of a chat. Returns members, each with provider, user_id, name, email and is_bot, plus has_more and next_page_token. teams supports 1-on-1 and group chats only (channel member lists are not available); slack returns names for up to 50 members per page.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "chat_id"
+            ],
+            "properties": {
+              "limit": {
+                "type": "integer",
+                "description": "Max members (1-100, default 50)."
+              },
+              "chat_id": {
+                "type": "string",
+                "description": "The chat id as returned by the chat list (opaque; teams channel ids look like team_id/channel_id). For feishu a person's open_id (ou_...) also works to address the 1-on-1 chat with them."
+              },
+              "provider": {
+                "enum": [
+                  "feishu"
+                ],
+                "type": "string",
+                "description": "Required. Provider the chat belongs to."
+              },
+              "page_token": {
+                "type": "string",
+                "description": "Opaque pagination cursor from a previous call's next_page_token (same provider)."
+              }
+            }
+          }
+        },
+        {
+          "name": "list_chats",
+          "description": "List the user's chats (direct messages, group chats, channels) in one or several providers (provider is a list; results are grouped per provider in results[]). Returns chats, each with provider, chat_id, name, chat_type (dm / group / channel), member_count, description, team_name (teams channels) and web_url, plus has_more and next_page_token. feishu cannot list direct messages: address a person's 1-on-1 chat with their open_id instead; teams channels are listed across the user's teams (up to 20 teams). teams lists 1-on-1 and group chats first and appends channels only after the chats are exhausted, so keep paging with next_page_token (or use chat_type=channel) to reach channels; limit applies to the combined page.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider"
+            ],
+            "properties": {
+              "limit": {
+                "type": "integer",
+                "description": "Max chats per provider (1-100, default 20)."
+              },
+              "query": {
+                "type": "string",
+                "description": "Optional name keyword to filter chats by name."
+              },
+              "provider": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "feishu"
+                  ],
+                  "type": "string"
+                },
+                "description": "Required. Providers to list, e.g. [\"slack\"] or [\"slack\",\"teams\",\"feishu\"]; each requires the corresponding account to be connected."
+              },
+              "chat_type": {
+                "enum": [
+                  "all",
+                  "dm",
+                  "group",
+                  "channel"
+                ],
+                "type": "string",
+                "description": "Optional filter: dm (1-on-1), group, channel or all (default all)."
+              },
+              "page_token": {
+                "type": "string",
+                "description": "Opaque pagination cursor from a previous call's next_page_token (same provider)."
+              }
+            }
+          }
+        },
+        {
+          "name": "list_contacts",
+          "description": "Lists all of the user's contacts (up to 1000 per provider; truncated=true with a note when more exist); query one or both providers via the required provider list parameter. Results are grouped per provider in results[].",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider"
+            ],
+            "properties": {
+              "provider": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "outlook"
+                  ],
+                  "type": "string"
+                },
+                "description": "Required. Contacts providers to query, e.g. [\"google\"] or [\"google\",\"outlook\"]; each requires the corresponding account to be connected"
+              }
+            }
+          }
+        },
+        {
+          "name": "list_events",
+          "description": "Retrieves calendar events for a specific date range; query one or both providers via the required provider list parameter. Results are grouped per provider in results[]. Recurring events are returned as their individual occurrences within the range, each with its own id, a recurringEventId pointing at the series and event_type occurrence (or exception when that one was rescheduled / cancelled); one-off events have event_type singleInstance; the series itself is not listed. Attendees carry person_id (the provider's user id, same namespace as chat sender_id; feishu / rooms / groups), email (a real mailbox only), displayName, kind (person / room / group), is_self (the user themself; google / feishu / teams) plus organizer, optional and responseStatus. Every event also carries calendar_id and calendar_name (the calendar it belongs to; the default calendar unless calendar_id was given).",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "start",
+              "end"
+            ],
+            "properties": {
+              "end": {
+                "type": "string",
+                "description": "End date in RFC3339 format, e.g. 2026-03-10T18:00:00+08:00"
+              },
+              "query": {
+                "type": "string",
+                "description": "Free-text keyword to filter events (google/outlook/teams/zoom; outlook/teams return at most 25 matches per call; zoom matches upcoming meeting topics locally — check coverage_note)"
+              },
+              "start": {
+                "type": "string",
+                "description": "Start date in RFC3339 format, e.g. 2026-03-10T08:00:00+08:00"
+              },
+              "provider": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "outlook",
+                    "feishu",
+                    "phone"
+                  ],
+                  "type": "string"
+                },
+                "description": "Required. Calendar providers to query, e.g. [\"google\"] or [\"google\",\"outlook\",\"zoom\"]; each requires the corresponding account to be connected. 'zoom' treats your upcoming Zoom meetings as calendar events"
+              },
+              "calendar_id": {
+                "type": "string",
+                "description": "Optional. Only provider=feishu supports it: the id of one of the user's calendars (a shared / subscribed calendar of another person), to read or manage events there; omit for the user's own default calendar. Other providers reject this parameter."
+              },
+              "max_results": {
+                "type": "integer",
+                "description": "Maximum number of events to return (default: 50; outlook/teams paginate beyond it via next_page_token; zoom scans up to 300 upcoming meetings)"
+              }
+            }
+          }
+        },
+        {
+          "name": "list_task_collections",
+          "description": "Lists the task collections (Microsoft To Do lists, or ClickUp Lists) the user can put tasks into. Use the returned id as collection_id in the other task tools.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider"
+            ],
+            "properties": {
+              "provider": {
+                "enum": [
+                  "todo",
+                  "clickup"
+                ],
+                "type": "string",
+                "description": "Required. Task service: 'todo' (Microsoft To Do) or 'clickup' (ClickUp). Requires the corresponding account to be connected."
+              }
+            }
+          }
+        },
+        {
+          "name": "list_tasks",
+          "description": "Lists tasks, optionally filtered by collection, state and due-date range. Same parameters for every task service. Accepts multiple providers at once: results are grouped per provider in results[], and a failing provider only affects its own entry.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider"
+            ],
+            "properties": {
+              "status": {
+                "enum": [
+                  "open",
+                  "completed"
+                ],
+                "type": "string",
+                "description": "Task state, normalized across services: 'open' or 'completed'"
+              },
+              "provider": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "todo",
+                    "clickup"
+                  ],
+                  "type": "string"
+                },
+                "description": "Required. Task services to query, e.g. [\"todo\"] or [\"todo\",\"clickup\"]; each requires the corresponding account to be connected. A plain string is also accepted for a single service."
+              },
+              "due_after": {
+                "type": "string",
+                "description": "Only tasks due at or after this RFC3339 time"
+              },
+              "due_before": {
+                "type": "string",
+                "description": "Only tasks due at or before this RFC3339 time"
+              },
+              "page_token": {
+                "type": "string",
+                "description": "Pagination token from the previous response"
+              },
+              "max_results": {
+                "type": "integer",
+                "description": "Maximum number of tasks to return (default 50)"
+              },
+              "collection_id": {
+                "type": "string",
+                "description": "Task collection ID from list_task_collections (a To Do list, or a ClickUp List). Omit to include tasks from every collection: all To Do lists, or the whole ClickUp workspace."
+              }
+            }
+          }
+        },
+        {
+          "name": "perform",
+          "description": "Executes a predefined perform action, status SUCCESS is returned after the performance has completed.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "kind"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "dance",
+                  "cute",
+                  "cat",
+                  "dog",
+                  "sing",
+                  "tiger",
+                  "random"
+                ],
+                "type": "string",
+                "description": "The specific type of performance to execute."
+              }
+            }
+          }
+        },
+        {
+          "name": "search_chat_messages",
+          "description": "Search messages across the user's chats in one or several providers (provider is a list; results are grouped per provider in results[]). Give at least one of query / chat_id / from_user_id; filters are structured, do not write provider-specific search syntax. Returns messages in the same shape as reading a chat (including is_owner / is_bot / is_system flags) plus text_kind (full for slack and feishu; summary for teams, whose hits carry a summary as text and no is_owner), has_more, next_page_token and a note when a filter could not be applied. slack and teams require query; teams ignores from_user_id.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider"
+            ],
+            "properties": {
+              "limit": {
+                "type": "integer",
+                "description": "Max results per provider (1-30, default 20)."
+              },
+              "query": {
+                "type": "string",
+                "description": "Keyword(s) matched against message text (feishu: up to 50 characters)."
+              },
+              "chat_id": {
+                "type": "string",
+                "description": "Optional: only messages in this chat."
+              },
+              "end_time": {
+                "type": "string",
+                "description": "Optional: only messages sent before this time (RFC3339; fractional seconds are accepted and rounded up to the second)."
+              },
+              "provider": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "feishu"
+                  ],
+                  "type": "string"
+                },
+                "description": "Required. Providers to search."
+              },
+              "page_token": {
+                "type": "string",
+                "description": "Opaque pagination cursor from a previous call's next_page_token (same provider)."
+              },
+              "start_time": {
+                "type": "string",
+                "description": "Optional: only messages sent at or after this time (RFC3339; fractional seconds are accepted and rounded down to the second)."
+              },
+              "from_user_id": {
+                "type": "string",
+                "description": "Optional: only messages sent by this user id."
+              }
+            }
+          }
+        },
+        {
+          "name": "search_chat_users",
+          "description": "Find people by name in one or several providers (provider is a list; results are grouped per provider in results[]). Returns users, each with provider, user_id (the id to use as to_user_id or from_user_id), name, email and is_bot, plus has_more and next_page_token. Several people may match one name, confirm the right one with the user. teams is not supported (the app has no directory permission).",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "query"
+            ],
+            "properties": {
+              "limit": {
+                "type": "integer",
+                "description": "Max results per provider (1-50, default 20)."
+              },
+              "query": {
+                "type": "string",
+                "description": "Name keyword (feishu: Chinese or pinyin)."
+              },
+              "provider": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "feishu"
+                  ],
+                  "type": "string"
+                },
+                "description": "Required. Providers to search (slack, feishu; teams returns an error)."
+              },
+              "page_token": {
+                "type": "string",
+                "description": "Opaque pagination cursor from a previous call's next_page_token (same provider)."
+              }
+            }
+          }
+        },
+        {
+          "name": "search_contacts",
+          "description": "Searches contacts by name or email and returns every match (up to 1000 per provider; truncated=true with a note when more exist); query one or both providers via the required provider list parameter. Results are grouped per provider in results[].",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "query"
+            ],
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Search keyword: a name or an email address (outlook matches names by prefix and emails by exact full address; phone-number search is google only)"
+              },
+              "provider": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "outlook"
+                  ],
+                  "type": "string"
+                },
+                "description": "Required. Contacts providers to query, e.g. [\"google\"] or [\"google\",\"outlook\"]"
+              }
+            }
+          }
+        },
+        {
+          "name": "search_conversation_history",
+          "description": "search for keyword in conversation history with Loona agent, retrieve history near by",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "keyword"
+            ],
+            "properties": {
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "max number to return, default 5"
+              },
+              "keyword": {
+                "type": "string",
+                "description": "搜索关键词。"
+              },
+              "end_time": {
+                "type": "string",
+                "description": "end time，ISO8601 format；by default current time"
+              },
+              "start_time": {
+                "type": "string",
+                "description": "start time, ISO8601 format；by default 7days ago."
+              },
+              "context_size": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "conversation log number before and after found target, default 5."
+              }
+            }
+          }
+        },
+        {
+          "name": "search_docs",
+          "description": "Search the user's documents by keyword in title and content, in one or several providers at once (provider is a list; results are grouped per provider in results[]). Without query, google and notion list the most recently modified documents; feishu requires a query. Returns docs, each with provider, doc_id, title, url, type (doc / wiki / page), owner and modified_time, plus has_more and next_page_token.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider"
+            ],
+            "properties": {
+              "limit": {
+                "type": "integer",
+                "description": "Max results per provider (1-50, default 20)."
+              },
+              "query": {
+                "type": "string",
+                "description": "Keyword(s) to search for in titles and content. Optional for google and notion (empty = recently modified documents); required for feishu."
+              },
+              "provider": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "feishu",
+                    "notion"
+                  ],
+                  "type": "string"
+                },
+                "description": "Required. Document providers to search, e.g. [\"google\"] or [\"google\",\"feishu\",\"notion\"]; each requires the corresponding account to be connected."
+              },
+              "page_token": {
+                "type": "string",
+                "description": "Opaque pagination cursor from a previous call's next_page_token (same provider)."
+              }
+            }
+          }
+        },
+        {
+          "name": "search_tasks",
+          "description": "Searches tasks by keyword in the task title. Neither service offers full-text search, so matching is done over recently fetched tasks — check coverage_note in the response before concluding a task does not exist.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "query"
+            ],
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Keyword matched against the task title (case-insensitive)"
+              },
+              "status": {
+                "enum": [
+                  "open",
+                  "completed"
+                ],
+                "type": "string",
+                "description": "Task state, normalized across services: 'open' or 'completed'"
+              },
+              "provider": {
+                "enum": [
+                  "todo",
+                  "clickup"
+                ],
+                "type": "string",
+                "description": "Required. Task service: 'todo' (Microsoft To Do) or 'clickup' (ClickUp). Requires the corresponding account to be connected."
+              },
+              "due_after": {
+                "type": "string",
+                "description": "Only tasks due at or after this RFC3339 time"
+              },
+              "due_before": {
+                "type": "string",
+                "description": "Only tasks due at or before this RFC3339 time"
+              },
+              "max_results": {
+                "type": "integer",
+                "description": "Maximum number of tasks to return (default 50)"
+              },
+              "collection_id": {
+                "type": "string",
+                "description": "Task collection ID from list_task_collections (a To Do list, or a ClickUp List). Omit to include tasks from every collection: all To Do lists, or the whole ClickUp workspace."
+              }
+            }
+          }
+        },
+        {
+          "name": "send_chat_message",
+          "description": "DANGEROUS — sends a message AS THE USER (posts publicly / DMs). The agent MUST show the recipient and exact text to the user and get explicit confirmation BEFORE calling this. Send a plain-text message to ONE target: an existing chat (chat_id) or a person (to_user_id); to reply to a message pass chat_id plus reply_to_message_id (feishu also accepts reply_in_thread=true to reply inside its topic instead of quoting). teams can only post to existing chats (no new 1-on-1 chats via to_user_id) and cannot reply inside 1-on-1 / group chats. Returns provider, message_id, chat_id, chat_name, create_time and create_time_local.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "text"
+            ],
+            "properties": {
+              "text": {
+                "type": "string",
+                "description": "The message text (plain text)."
+              },
+              "chat_id": {
+                "type": "string",
+                "description": "Target chat id (opaque; teams channel ids look like team_id/channel_id). Required when replying. Either chat_id or to_user_id."
+              },
+              "provider": {
+                "enum": [
+                  "feishu"
+                ],
+                "type": "string",
+                "description": "Required. Provider to send with."
+              },
+              "to_user_id": {
+                "type": "string",
+                "description": "Target person's user id for a 1-on-1 message (slack user id, feishu open_id). Either chat_id or to_user_id."
+              },
+              "reply_in_thread": {
+                "type": "boolean",
+                "description": "feishu only, with reply_to_message_id: true = reply inside the message's topic/thread; false (default) = quote reply."
+              },
+              "reply_to_message_id": {
+                "type": "string",
+                "description": "Optional: reply to this message in the chat given by chat_id."
+              }
+            }
+          }
+        },
+        {
+          "name": "send_mail",
+          "description": "Sends an email from the user's mailbox to the specified recipients; select the mailbox with the required provider parameter (google/outlook/imap).",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "to",
+              "subject",
+              "body"
+            ],
+            "properties": {
+              "cc": {
+                "type": "string",
+                "description": "Carbon copy email addresses, comma separated"
+              },
+              "to": {
+                "type": "string",
+                "description": "Recipient email addresses, comma separated"
+              },
+              "bcc": {
+                "type": "string",
+                "description": "Blind carbon copy email addresses, comma separated"
+              },
+              "body": {
+                "type": "string",
+                "description": "Email body content (plain text or HTML per content_type)"
+              },
+              "account": {
+                "type": "string",
+                "description": "Email address of the mailbox to send from (imap only); required when the user has multiple imap mailboxes connected, otherwise omit"
+              },
+              "subject": {
+                "type": "string",
+                "description": "Email subject"
+              },
+              "provider": {
+                "enum": [
+                  "outlook"
+                ],
+                "type": "string",
+                "description": "Required. Mail provider: 'google' (Gmail), 'outlook' (Outlook Mail) or 'imap' (generic IMAP mailbox, sends via SMTP); requires the corresponding account to be connected"
+              },
+              "thread_id": {
+                "type": "string",
+                "description": "Thread ID to reply to (google only; returns an error for outlook). Prefer reply_to_message_id, which works on every provider"
+              },
+              "content_type": {
+                "type": "string",
+                "description": "Body content type: text/plain or text/html, default text/plain"
+              },
+              "reply_to_message_id": {
+                "type": "string",
+                "description": "ID of the email being replied to, exactly as returned by get_mail_list/get_mail_by_id of the SAME provider. Makes the mail a proper threaded reply on every provider. google/imap: sets In-Reply-To/References (and the Gmail conversation) — compose the subject yourself with a 'Re: ' prefix; outlook: uses the native Graph reply, which auto-generates the 'Re: ' subject and quotes the original (the subject parameter is ignored), body is inserted above the quote, to/cc/bcc override the default recipients (default: reply to the original sender only), and 'from' is not supported"
+              }
+            }
+          }
+        },
+        {
+          "name": "turn_direction",
+          "description": "Rotates or turns the agent toward a specified direction, optionally with a given angle.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "direction"
+            ],
+            "properties": {
+              "angle_deg": {
+                "type": "integer",
+                "description": "Optional turning angle in degrees (0–360)."
+              },
+              "direction": {
+                "enum": [
+                  "left",
+                  "right",
+                  "front",
+                  "back"
+                ],
+                "type": "string",
+                "description": "The direction to turn toward."
+              }
+            }
+          }
+        },
+        {
+          "name": "update_contact",
+          "description": "Updates an existing contact. Only provided fields are changed; omit a field to leave it unchanged, pass empty string to clear it. Supports google (default) and outlook.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "resource_name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "New display name (omit to keep current, pass empty string to clear)"
+              },
+              "email": {
+                "type": "string",
+                "description": "New email address (omit to keep current, pass empty string to clear)"
+              },
+              "phone": {
+                "type": "string",
+                "description": "New phone number (omit to keep current, pass empty string to clear)"
+              },
+              "provider": {
+                "enum": [
+                  "outlook"
+                ],
+                "type": "string",
+                "description": "Required. Contacts provider: 'google' or 'outlook'"
+              },
+              "resource_name": {
+                "type": "string",
+                "description": "Contact identifier: google resource name (e.g. people/c12345), or the outlook contact ID"
+              }
+            }
+          }
+        },
+        {
+          "name": "update_doc",
+          "description": "Modify an existing document. mode: append (default) adds Markdown content at the end; replace rewrites the whole body with content; rename sets a new title; replace_text replaces every occurrence of find with content across the document (content empty = delete); insert adds content after the block after_block_id; edit_block replaces the text of block block_id with content (block type kept); delete_blocks deletes block_ids. Block ids come from reading the document with with_blocks=true. Block modes work for feishu and notion; google supports append, replace, rename and replace_text. Several edits to the same document can be sent at once in operations (1-20, in order, first failure stops the rest, per-item results). For google, appending plain paragraphs keeps existing comments, while appending structured Markdown (headings, lists, tables), replacing, or any batch re-imports the whole document and drops comments and suggestions; for feishu and notion, replace_text and edit_block rewrite the touched blocks as plain text (inline bold / links inside them are lost). Returns provider, doc_id, title, url and blocks_added / blocks_removed / blocks_updated (replace_text: the number of blocks or occurrences changed); with operations, results[] and completed_count instead.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "doc"
+            ],
+            "properties": {
+              "doc": {
+                "type": "string",
+                "description": "The document to operate on, as an id or a URL: for google a document id or a docs.google.com link; for feishu a docx id, a document URL or a wiki URL; for notion a page id or a page URL."
+              },
+              "find": {
+                "type": "string",
+                "description": "replace_text only: the text to look for everywhere in the document."
+              },
+              "mode": {
+                "enum": [
+                  "append",
+                  "replace",
+                  "insert",
+                  "edit_block",
+                  "delete_blocks",
+                  "rename",
+                  "replace_text"
+                ],
+                "type": "string",
+                "description": "What to do: append (default), replace, rename, replace_text, insert, edit_block or delete_blocks."
+              },
+              "title": {
+                "type": "string",
+                "description": "rename only: the new title."
+              },
+              "content": {
+                "type": "string",
+                "description": "Markdown content for append / replace / insert / edit_block; the replacement text for replace_text (empty = delete the matches)."
+              },
+              "block_id": {
+                "type": "string",
+                "description": "edit_block only: the block whose text is replaced (feishu / notion)."
+              },
+              "provider": {
+                "enum": [
+                  "feishu",
+                  "notion"
+                ],
+                "type": "string",
+                "description": "Required. Document provider; must match the provider the document belongs to."
+              },
+              "block_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "block_id"
+                },
+                "description": "delete_blocks only: blocks to delete (feishu / notion)."
+              },
+              "match_case": {
+                "type": "boolean",
+                "description": "replace_text only: case-sensitive matching (default true)."
+              },
+              "operations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "find": {
+                      "type": "string",
+                      "description": "replace_text only: the text to look for everywhere in the document."
+                    },
+                    "mode": {
+                      "enum": [
+                        "append",
+                        "replace",
+                        "insert",
+                        "edit_block",
+                        "delete_blocks",
+                        "rename",
+                        "replace_text"
+                      ],
+                      "type": "string",
+                      "description": "What to do: append (default), replace, rename, replace_text, insert, edit_block or delete_blocks."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "rename only: the new title."
+                    },
+                    "content": {
+                      "type": "string",
+                      "description": "Markdown content for append / replace / insert / edit_block; the replacement text for replace_text (empty = delete the matches)."
+                    },
+                    "block_id": {
+                      "type": "string",
+                      "description": "edit_block only: the block whose text is replaced (feishu / notion)."
+                    },
+                    "block_ids": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "description": "block_id"
+                      },
+                      "description": "delete_blocks only: blocks to delete (feishu / notion)."
+                    },
+                    "match_case": {
+                      "type": "boolean",
+                      "description": "replace_text only: case-sensitive matching (default true)."
+                    },
+                    "after_block_id": {
+                      "type": "string",
+                      "description": "insert only: the block to insert after (feishu / notion)."
+                    }
+                  },
+                  "description": "one edit"
+                },
+                "description": "Optional: several edits to the same document in one call (1-20), each an object with the same fields as a single edit (mode, content, find, match_case, after_block_id, block_id, block_ids, title). Executed in order; the first failure stops the rest; results[] reports every item. Either use operations or the single-edit fields, not both."
+              },
+              "after_block_id": {
+                "type": "string",
+                "description": "insert only: the block to insert after (feishu / notion)."
+              }
+            }
+          }
+        },
+        {
+          "name": "update_event",
+          "description": "Updates an existing calendar event. Only provided fields are changed. Supports google (default), outlook, teams and feishu. recurrence/reminders/visibility are google-only. Passing an occurrence id of a recurring event changes only that occurrence. provider feishu notifies all attendees of every change and returns the updated event with per-attendee responseStatus.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "event_id"
+            ],
+            "properties": {
+              "end": {
+                "type": "string",
+                "description": "Event end time in RFC3339 format, e.g. 2026-03-10T11:00:00+08:00"
+              },
+              "start": {
+                "type": "string",
+                "description": "Event start time in RFC3339 format, e.g. 2026-03-10T10:00:00+08:00"
+              },
+              "summary": {
+                "type": "string",
+                "description": "Event summary(title)"
+              },
+              "event_id": {
+                "type": "string",
+                "description": "ID of the event to update"
+              },
+              "location": {
+                "type": "string",
+                "description": "Event location (optional)"
+              },
+              "provider": {
+                "enum": [
+                  "outlook",
+                  "feishu",
+                  "phone"
+                ],
+                "type": "string",
+                "description": "Required. Calendar provider"
+              },
+              "room_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "Meeting room id (omm_...)"
+                },
+                "description": "Only provider=feishu supports it: replaces the event's meeting rooms with these ids (omm_...) without touching people or groups; an empty list removes all rooms. If attendees is also given, these rooms are merged into that full replacement. Other providers reject this parameter."
+              },
+              "attendees": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "email"
+                  ],
+                  "properties": {
+                    "email": {
+                      "type": "string",
+                      "description": "Attendee email address"
+                    },
+                    "display_name": {
+                      "type": "string",
+                      "description": "Attendee display name"
+                    }
+                  }
+                },
+                "description": "Set the list of attendees of event (replaces the current list). For provider=feishu give person_id instead of email: an ou_... open_id for a person, an oc_... group chat id to invite a whole group, or an omm_... meeting room id to book / change the room (an id in email is still accepted). Phone calendar does not support attendees; this field is ignored."
+              },
+              "reminders": {
+                "type": "object",
+                "properties": {
+                  "overrides": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "method",
+                        "minutes"
+                      ],
+                      "properties": {
+                        "method": {
+                          "enum": [
+                            "email",
+                            "popup"
+                          ],
+                          "type": "string",
+                          "description": "Reminder method"
+                        },
+                        "minutes": {
+                          "type": "integer",
+                          "description": "Minutes before event to trigger reminder"
+                        }
+                      }
+                    },
+                    "description": "Custom reminder overrides"
+                  },
+                  "use_default": {
+                    "type": "boolean",
+                    "description": "Whether to use calendar default reminders"
+                  }
+                },
+                "description": "Reminder settings Phone calendar converts explicit minute offsets to local alarms; default-only settings are ignored."
+              },
+              "recurrence": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "RRULE string, e.g. RRULE:FREQ=WEEKLY;BYDAY=MO"
+                },
+                "description": "Recurrence rules in RRULE format Phone calendar updates recurrence as a separate whole-series operation. Use one fully representable basic RRULE, or an empty array to remove recurrence; unsupported, lossy, or mixed-field updates are rejected before execution."
+              },
+              "visibility": {
+                "enum": [
+                  "default",
+                  "public",
+                  "private",
+                  "confidential"
+                ],
+                "type": "string",
+                "description": "Event visibility Phone calendar does not support visibility; this field is ignored."
+              },
+              "calendar_id": {
+                "type": "string",
+                "description": "Optional. Only provider=feishu supports it: the id of one of the user's calendars (a shared / subscribed calendar of another person), to read or manage events there; omit for the user's own default calendar. Other providers reject this parameter."
+              },
+              "description": {
+                "type": "string",
+                "description": "Event description (optional)"
+              }
+            }
+          }
+        },
+        {
+          "name": "update_task",
+          "description": "Updates a task. Only the provided fields are changed; set status to 'completed' to complete a task.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "task_id"
+            ],
+            "properties": {
+              "due": {
+                "type": "string",
+                "description": "Due time in RFC3339, e.g. 2026-08-20T18:00:00+08:00 (same format for every service)"
+              },
+              "title": {
+                "type": "string",
+                "description": "New title"
+              },
+              "status": {
+                "enum": [
+                  "open",
+                  "completed"
+                ],
+                "type": "string",
+                "description": "Task state, normalized across services: 'open' or 'completed'"
+              },
+              "task_id": {
+                "type": "string",
+                "description": "Task ID"
+              },
+              "priority": {
+                "enum": [
+                  "low",
+                  "normal",
+                  "high",
+                  "urgent"
+                ],
+                "type": "string",
+                "description": "Priority, normalized across services (To Do has no 'urgent' — it is stored as 'high')"
+              },
+              "provider": {
+                "enum": [
+                  "todo",
+                  "clickup"
+                ],
+                "type": "string",
+                "description": "Required. Task service: 'todo' (Microsoft To Do) or 'clickup' (ClickUp). Requires the corresponding account to be connected."
+              },
+              "description": {
+                "type": "string",
+                "description": "New description / notes"
+              },
+              "collection_id": {
+                "type": "string",
+                "description": "Task collection ID from list_task_collections (a To Do list, or a ClickUp List). Omit to include tasks from every collection: all To Do lists, or the whole ClickUp workspace."
+              }
+            }
+          }
+        },
+        {
+          "name": "web_search",
+          "description": "Unified web search entry point with normalized results, suitable for LLM function calling.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "query"
+            ],
+            "properties": {
+              "num": {
+                "type": "number",
+                "description": "Number of results to return (1-100, default: 10)"
+              },
+              "page": {
+                "type": "number",
+                "description": "Page number (starting from 1)"
+              },
+              "type": {
+                "enum": [
+                  "web",
+                  "images",
+                  "videos",
+                  "news"
+                ],
+                "type": "string"
+              },
+              "query": {
+                "type": "string",
+                "description": "Search query string"
+              },
+              "country": {
+                "type": "string",
+                "description": "Country/region for localised results, ISO 3166-1 alpha-2, e.g. us, cn, tw, hk, se, tr, th"
+              },
+              "language": {
+                "type": "string",
+                "description": "Result language as a BCP 47 tag, e.g. en, zh-cn, zh-Hant, zh-Hant-TW, sv, tr, th. Pass the user's language tag as-is; region/script subtags are normalized server-side"
+              },
+              "location": {
+                "type": "string",
+                "description": "Geographic location for localised search results (e.g. \"New York, NY\")"
+              },
+              "time_range": {
+                "enum": [
+                  "d",
+                  "w",
+                  "m",
+                  "y"
+                ],
+                "type": "string",
+                "description": "Time range filter (e.g. \"d\" = past day, \"w\" = past week, \"m\" = past month, \"y\" = past year)"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ret": {
+      "task_name": "planner",
+      "resolved_config": {
+        "model": "bailian/qwen3.7-plus",
+        "llm_name": "qwen37_l",
+        "provider": "bailian"
+      },
+      "llm_result": {
+        "ok": true,
+        "latency_ms": 6554,
+        "token_input": 34705,
+        "token_output": 97,
+        "text": "",
+        "tool_calls": [
+          {
+            "id": "call_80c95af5b2f64fd6bbb638e7",
+            "name": "list_events",
+            "arguments": {
+              "end": "2026-09-20T23:59:59+08:00",
+              "start": "2026-09-20T00:00:00+08:00",
+              "provider": [
+                "phone"
+              ]
+            }
+          }
+        ]
+      },
+      "parsed_output": {
+        "tools": [
+          {
+            "tool_name": "list_events",
+            "args_json": {
+              "end": "2026-09-20T23:59:59+08:00",
+              "start": "2026-09-20T00:00:00+08:00",
+              "provider": [
+                "phone"
+              ]
+            }
+          }
+        ],
+        "reason": ""
+      }
+    }
+  },
+  {
+    "task": "planner",
+    "req": {
+      "uid": 2100789788054392832,
+      "time": "2026-09-20T09:43:14.141000+08:00",
+      "timezone": "Asia/Shanghai",
+      "location": "39.961604,116.304613",
+      "lang": "zh-Hans",
+      "conversation": [
+        {
+          "role": "assistant",
+          "text": "下午三点的项目评审会已经帮你建到手机日历了，从三点到四点。",
+          "meta": {
+            "req_id": "3C7AD62B-75D3-44FD-89A5-2B5AB5E2C3D1",
+            "task_id": "task_3v40SSG3NtaGssBcKDMpiS",
+            "created_at": "2026-09-20T09:41:28.106769+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "帮我创建一个。",
+          "meta": {
+            "req_id": "B9A77F37-E43E-463F-BF8C-42E2F4333235",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:41:39.948000+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "帮我创建一个早上9点。",
+          "meta": {
+            "req_id": "E5723072-8EB9-4D80-81F1-1EC8D4647715",
+            "task_id": "task_4CIWrxPXweDV9RUd7eIjSQ",
+            "created_at": "2026-09-20T09:41:43.213000+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "行啊，想建个啥？日程、提醒还是待办？",
+          "meta": {
+            "req_id": "B9A77F37-E43E-463F-BF8C-42E2F4333235",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:41:46.274256+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "帮我创建一个早上9点半到10点半的周会日程，以及10点40到11点半的产品评审日程。",
+          "meta": {
+            "req_id": "EA9A7299-0D58-4814-A5FB-40FA9978D295",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:41:55.923000+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "早上九点的日程叫什么？大概开到几点？",
+          "meta": {
+            "req_id": "E5723072-8EB9-4D80-81F1-1EC8D4647715",
+            "task_id": "task_4CIWrxPXweDV9RUd7eIjSQ",
+            "created_at": "2026-09-20T09:41:58.148251+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "两个会连得挺紧啊。是今天吗？",
+          "meta": {
+            "req_id": "EA9A7299-0D58-4814-A5FB-40FA9978D295",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:42:17.282632+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "早上9点半到10点半的周会日程，以及10点40到11点半的产品评审日程。",
+          "meta": {
+            "req_id": "4B5CAE5B-AD2A-45EC-84F0-40933DE2E14A",
+            "task_id": "task_4CIWrxPXweDV9RUd7eIjSQ",
+            "created_at": "2026-09-20T09:42:33.812000+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "周会和产品评审都建到手机日历了。",
+          "meta": {
+            "req_id": "323442E3-17F8-4D6E-BADB-0D9D54A08C7D",
+            "task_id": "task_4CIWrxPXweDV9RUd7eIjSQ",
+            "created_at": "2026-09-20T09:43:03.713580+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "那你帮我查看一下今天手机日历的。",
+          "meta": {
+            "req_id": "6F404286-B627-44CA-9F91-6F2F1B4DC32F",
+            "task_id": "task_0AQkvs6Ivlk2yMgAlDHi0D",
+            "created_at": "2026-09-20T09:43:14.949000+08:00"
+          }
+        }
+      ],
+      "task_history": [
+        {
+          "uid": 2100789788054392832,
+          "type": "USER_INPUT",
+          "req_id": "6F404286-B627-44CA-9F91-6F2F1B4DC32F",
+          "step_id": "step_5INeM5Fj6Xi9O5MhiO7Hg2",
+          "task_id": "task_0AQkvs6Ivlk2yMgAlDHi0D",
+          "step_idx": 1,
+          "user_text": "那你帮我查看一下今天手机日历的。",
+          "created_at": "2026-09-20T01:43:14.949000Z"
+        }
+      ],
+      "tools": [
+        {
+          "name": "create_event",
+          "description": "Creates a new calendar event; select the calendar with the required provider parameter. provider teams creates the event as a Microsoft Teams online meeting and returns the join URL. Attendees automatically receive invitations. recurrence/reminders/visibility are google-only. provider zoom creates a scheduled Zoom meeting and returns its join_url — no invitation emails are sent, share the join_url with participants yourself; attendees/recurrence/location are not supported for zoom. provider feishu attaches a Feishu video meeting to every event (onlineMeetingType=vc, join link in onlineMeetingUrl) and invites people, whole group chats and meeting rooms by id.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "summary",
+              "start",
+              "end"
+            ],
+            "properties": {
+              "end": {
+                "type": "string",
+                "description": "Event end time in RFC3339 format, e.g. 2026-03-10T11:00:00+08:00"
+              },
+              "start": {
+                "type": "string",
+                "description": "Event start time in RFC3339 format, e.g. 2026-03-10T10:00:00+08:00"
+              },
+              "summary": {
+                "type": "string",
+                "description": "Event summary(title)"
+              },
+              "location": {
+                "type": "string",
+                "description": "Event location (optional)"
+              },
+              "provider": {
+                "enum": [
+                  "outlook",
+                  "feishu",
+                  "phone"
+                ],
+                "type": "string",
+                "description": "Required. Calendar provider; requires the corresponding account to be connected"
+              },
+              "room_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "Meeting room id (omm_...)"
+                },
+                "description": "Only provider=feishu supports it: meeting room ids (omm_...) to book for the event, added as room attendees (same effect as putting the id in attendees). Other providers reject this parameter."
+              },
+              "attendees": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "email"
+                  ],
+                  "properties": {
+                    "email": {
+                      "type": "string",
+                      "description": "Attendee email address"
+                    },
+                    "display_name": {
+                      "type": "string",
+                      "description": "Attendee display name"
+                    }
+                  }
+                },
+                "description": "List of attendees. For provider=feishu give person_id instead of email: an ou_... open_id for a person, an oc_... group chat id to invite all members of a group, or an omm_... meeting room id to book a room (an id in email is still accepted). Phone calendar does not support attendees; this field is ignored."
+              },
+              "reminders": {
+                "type": "object",
+                "properties": {
+                  "overrides": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "method",
+                        "minutes"
+                      ],
+                      "properties": {
+                        "method": {
+                          "enum": [
+                            "email",
+                            "popup"
+                          ],
+                          "type": "string",
+                          "description": "Reminder method"
+                        },
+                        "minutes": {
+                          "type": "integer",
+                          "description": "Minutes before event to trigger reminder"
+                        }
+                      }
+                    },
+                    "description": "Custom reminder overrides"
+                  },
+                  "use_default": {
+                    "type": "boolean",
+                    "description": "Whether to use calendar default reminders"
+                  }
+                },
+                "description": "Reminder settings Phone calendar converts explicit minute offsets to local alarms; default-only settings are ignored."
+              },
+              "recurrence": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "RRULE string, e.g. RRULE:FREQ=WEEKLY;BYDAY=MO"
+                },
+                "description": "Recurrence rules in RRULE format Phone calendar supports one fully representable basic RRULE; unsupported or lossy rules are rejected before creation."
+              },
+              "visibility": {
+                "enum": [
+                  "default",
+                  "public",
+                  "private",
+                  "confidential"
+                ],
+                "type": "string",
+                "description": "Event visibility Phone calendar does not support visibility; this field is ignored."
+              },
+              "calendar_id": {
+                "type": "string",
+                "description": "Optional. Only provider=feishu supports it: the id of one of the user's calendars (a shared / subscribed calendar of another person), to read or manage events there; omit for the user's own default calendar. Other providers reject this parameter."
+              },
+              "description": {
+                "type": "string",
+                "description": "Event description (optional)"
+              }
+            }
+          }
+        },
+        {
+          "name": "delete_events",
+          "description": "Deletes one or more calendar events by their IDs. Supports google (default), outlook, teams and feishu. Passing an occurrence id of a recurring event cancels only that occurrence. Returns results, one per id, each with event_id, success and event: the event's details (summary, start, end, attendees, calendar_id, calendar_name) as they were right before deletion, so a confirmation can be shown without another lookup; event is null when it could not be read (already gone, no permission).",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "event_ids"
+            ],
+            "properties": {
+              "provider": {
+                "enum": [
+                  "outlook",
+                  "feishu",
+                  "phone"
+                ],
+                "type": "string",
+                "description": "Required. Calendar provider"
+              },
+              "event_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "Event ID"
+                },
+                "description": "IDs of the events to delete"
+              },
+              "calendar_id": {
+                "type": "string",
+                "description": "Optional. Only provider=feishu supports it: the id of one of the user's calendars (a shared / subscribed calendar of another person), to read or manage events there; omit for the user's own default calendar. Other providers reject this parameter. Phone calendar ignores this field."
+              }
+            }
+          }
+        },
+        {
+          "name": "get_event",
+          "description": "Retrieves a specific calendar event by ID; select the calendar with the required provider parameter. For a recurring event, an occurrence id returns that single occurrence with its current time and status (event_type occurrence / exception; a cancelled occurrence has status cancelled); the series id returns the series with its recurrence rule (event_type seriesMaster). Attendees carry person_id, email (real mailbox only), displayName, kind (person / room / group) and is_self. The event also carries calendar_id and calendar_name.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "event_id"
+            ],
+            "properties": {
+              "event_id": {
+                "type": "string",
+                "description": "ID of the event to retrieve"
+              },
+              "provider": {
+                "enum": [
+                  "outlook",
+                  "feishu",
+                  "phone"
+                ],
+                "type": "string",
+                "description": "Required. Calendar provider; must match the provider the event ID came from"
+              },
+              "calendar_id": {
+                "type": "string",
+                "description": "Optional. Only provider=feishu supports it: the id of one of the user's calendars (a shared / subscribed calendar of another person), to read or manage events there; omit for the user's own default calendar. Other providers reject this parameter. Phone calendar ignores this field."
+              }
+            }
+          }
+        },
+        {
+          "name": "list_events",
+          "description": "Retrieves calendar events for a specific date range; query one or both providers via the required provider list parameter. Results are grouped per provider in results[]. Recurring events are returned as their individual occurrences within the range, each with its own id, a recurringEventId pointing at the series and event_type occurrence (or exception when that one was rescheduled / cancelled); one-off events have event_type singleInstance; the series itself is not listed. Attendees carry person_id (the provider's user id, same namespace as chat sender_id; feishu / rooms / groups), email (a real mailbox only), displayName, kind (person / room / group), is_self (the user themself; google / feishu / teams) plus organizer, optional and responseStatus. Every event also carries calendar_id and calendar_name (the calendar it belongs to; the default calendar unless calendar_id was given).",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "start",
+              "end"
+            ],
+            "properties": {
+              "end": {
+                "type": "string",
+                "description": "End date in RFC3339 format, e.g. 2026-03-10T18:00:00+08:00"
+              },
+              "query": {
+                "type": "string",
+                "description": "Free-text keyword to filter events (google/outlook/teams/zoom; outlook/teams return at most 25 matches per call; zoom matches upcoming meeting topics locally — check coverage_note)"
+              },
+              "start": {
+                "type": "string",
+                "description": "Start date in RFC3339 format, e.g. 2026-03-10T08:00:00+08:00"
+              },
+              "provider": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "outlook",
+                    "feishu",
+                    "phone"
+                  ],
+                  "type": "string"
+                },
+                "description": "Required. Calendar providers to query, e.g. [\"google\"] or [\"google\",\"outlook\",\"zoom\"]; each requires the corresponding account to be connected. 'zoom' treats your upcoming Zoom meetings as calendar events"
+              },
+              "calendar_id": {
+                "type": "string",
+                "description": "Optional. Only provider=feishu supports it: the id of one of the user's calendars (a shared / subscribed calendar of another person), to read or manage events there; omit for the user's own default calendar. Other providers reject this parameter."
+              },
+              "max_results": {
+                "type": "integer",
+                "description": "Maximum number of events to return (default: 50; outlook/teams paginate beyond it via next_page_token; zoom scans up to 300 upcoming meetings)"
+              }
+            }
+          }
+        },
+        {
+          "name": "search_contacts",
+          "description": "Searches contacts by name or email and returns every match (up to 1000 per provider; truncated=true with a note when more exist); query one or both providers via the required provider list parameter. Results are grouped per provider in results[].",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "query"
+            ],
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "Search keyword: a name or an email address (outlook matches names by prefix and emails by exact full address; phone-number search is google only)"
+              },
+              "provider": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "outlook"
+                  ],
+                  "type": "string"
+                },
+                "description": "Required. Contacts providers to query, e.g. [\"google\"] or [\"google\",\"outlook\"]"
+              }
+            }
+          }
+        },
+        {
+          "name": "update_event",
+          "description": "Updates an existing calendar event. Only provided fields are changed. Supports google (default), outlook, teams and feishu. recurrence/reminders/visibility are google-only. Passing an occurrence id of a recurring event changes only that occurrence. provider feishu notifies all attendees of every change and returns the updated event with per-attendee responseStatus.",
+          "parameters": {
+            "type": "object",
+            "required": [
+              "provider",
+              "event_id"
+            ],
+            "properties": {
+              "end": {
+                "type": "string",
+                "description": "Event end time in RFC3339 format, e.g. 2026-03-10T11:00:00+08:00"
+              },
+              "start": {
+                "type": "string",
+                "description": "Event start time in RFC3339 format, e.g. 2026-03-10T10:00:00+08:00"
+              },
+              "summary": {
+                "type": "string",
+                "description": "Event summary(title)"
+              },
+              "event_id": {
+                "type": "string",
+                "description": "ID of the event to update"
+              },
+              "location": {
+                "type": "string",
+                "description": "Event location (optional)"
+              },
+              "provider": {
+                "enum": [
+                  "outlook",
+                  "feishu",
+                  "phone"
+                ],
+                "type": "string",
+                "description": "Required. Calendar provider"
+              },
+              "room_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "Meeting room id (omm_...)"
+                },
+                "description": "Only provider=feishu supports it: replaces the event's meeting rooms with these ids (omm_...) without touching people or groups; an empty list removes all rooms. If attendees is also given, these rooms are merged into that full replacement. Other providers reject this parameter."
+              },
+              "attendees": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "email"
+                  ],
+                  "properties": {
+                    "email": {
+                      "type": "string",
+                      "description": "Attendee email address"
+                    },
+                    "display_name": {
+                      "type": "string",
+                      "description": "Attendee display name"
+                    }
+                  }
+                },
+                "description": "Set the list of attendees of event (replaces the current list). For provider=feishu give person_id instead of email: an ou_... open_id for a person, an oc_... group chat id to invite a whole group, or an omm_... meeting room id to book / change the room (an id in email is still accepted). Phone calendar does not support attendees; this field is ignored."
+              },
+              "reminders": {
+                "type": "object",
+                "properties": {
+                  "overrides": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "method",
+                        "minutes"
+                      ],
+                      "properties": {
+                        "method": {
+                          "enum": [
+                            "email",
+                            "popup"
+                          ],
+                          "type": "string",
+                          "description": "Reminder method"
+                        },
+                        "minutes": {
+                          "type": "integer",
+                          "description": "Minutes before event to trigger reminder"
+                        }
+                      }
+                    },
+                    "description": "Custom reminder overrides"
+                  },
+                  "use_default": {
+                    "type": "boolean",
+                    "description": "Whether to use calendar default reminders"
+                  }
+                },
+                "description": "Reminder settings Phone calendar converts explicit minute offsets to local alarms; default-only settings are ignored."
+              },
+              "recurrence": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "description": "RRULE string, e.g. RRULE:FREQ=WEEKLY;BYDAY=MO"
+                },
+                "description": "Recurrence rules in RRULE format Phone calendar updates recurrence as a separate whole-series operation. Use one fully representable basic RRULE, or an empty array to remove recurrence; unsupported, lossy, or mixed-field updates are rejected before execution."
+              },
+              "visibility": {
+                "enum": [
+                  "default",
+                  "public",
+                  "private",
+                  "confidential"
+                ],
+                "type": "string",
+                "description": "Event visibility Phone calendar does not support visibility; this field is ignored."
+              },
+              "calendar_id": {
+                "type": "string",
+                "description": "Optional. Only provider=feishu supports it: the id of one of the user's calendars (a shared / subscribed calendar of another person), to read or manage events there; omit for the user's own default calendar. Other providers reject this parameter."
+              },
+              "description": {
+                "type": "string",
+                "description": "Event description (optional)"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ret": {
+      "task_name": "planner",
+      "resolved_config": {
+        "model": "bailian/qwen3.7-plus",
+        "llm_name": "qwen37_l",
+        "provider": "bailian"
+      },
+      "llm_result": {
+        "ok": true,
+        "latency_ms": 2218,
+        "token_input": 19922,
+        "token_output": 97,
+        "text": "",
+        "tool_calls": [
+          {
+            "id": "call_10940c02cdde42a99c9738ef",
+            "name": "list_events",
+            "arguments": {
+              "end": "2026-09-20T23:59:59+08:00",
+              "start": "2026-09-20T00:00:00+08:00",
+              "provider": [
+                "phone"
+              ]
+            }
+          }
+        ]
+      },
+      "parsed_output": {
+        "tools": [
+          {
+            "tool_name": "list_events",
+            "args_json": {
+              "end": "2026-09-20T23:59:59+08:00",
+              "start": "2026-09-20T00:00:00+08:00",
+              "provider": [
+                "phone"
+              ]
+            }
+          }
+        ],
+        "reason": ""
+      }
+    }
+  },
+  {
+    "task": "router",
+    "req": {
+      "uid": 2100789788054392832,
+      "time": "2026-09-20T09:43:14.141000+08:00",
+      "timezone": "Asia/Shanghai",
+      "location": "39.961604,116.304613",
+      "lang": "zh-Hans",
+      "conversation": [
+        {
+          "role": "assistant",
+          "text": "下午三点的项目评审会已经帮你建到手机日历了，从三点到四点。",
+          "meta": {
+            "req_id": "3C7AD62B-75D3-44FD-89A5-2B5AB5E2C3D1",
+            "task_id": "task_3v40SSG3NtaGssBcKDMpiS",
+            "created_at": "2026-09-20T09:41:28.106769+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "帮我创建一个。",
+          "meta": {
+            "req_id": "B9A77F37-E43E-463F-BF8C-42E2F4333235",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:41:39.948000+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "帮我创建一个早上9点。",
+          "meta": {
+            "req_id": "E5723072-8EB9-4D80-81F1-1EC8D4647715",
+            "task_id": "task_4CIWrxPXweDV9RUd7eIjSQ",
+            "created_at": "2026-09-20T09:41:43.213000+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "行啊，想建个啥？日程、提醒还是待办？",
+          "meta": {
+            "req_id": "B9A77F37-E43E-463F-BF8C-42E2F4333235",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:41:46.274256+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "帮我创建一个早上9点半到10点半的周会日程，以及10点40到11点半的产品评审日程。",
+          "meta": {
+            "req_id": "EA9A7299-0D58-4814-A5FB-40FA9978D295",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:41:55.923000+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "早上九点的日程叫什么？大概开到几点？",
+          "meta": {
+            "req_id": "E5723072-8EB9-4D80-81F1-1EC8D4647715",
+            "task_id": "task_4CIWrxPXweDV9RUd7eIjSQ",
+            "created_at": "2026-09-20T09:41:58.148251+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "两个会连得挺紧啊。是今天吗？",
+          "meta": {
+            "req_id": "EA9A7299-0D58-4814-A5FB-40FA9978D295",
+            "task_id": "CHAT",
+            "created_at": "2026-09-20T09:42:17.282632+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "早上9点半到10点半的周会日程，以及10点40到11点半的产品评审日程。",
+          "meta": {
+            "req_id": "4B5CAE5B-AD2A-45EC-84F0-40933DE2E14A",
+            "task_id": "task_4CIWrxPXweDV9RUd7eIjSQ",
+            "created_at": "2026-09-20T09:42:33.812000+08:00"
+          }
+        },
+        {
+          "role": "assistant",
+          "text": "周会和产品评审都建到手机日历了。",
+          "meta": {
+            "req_id": "323442E3-17F8-4D6E-BADB-0D9D54A08C7D",
+            "task_id": "task_4CIWrxPXweDV9RUd7eIjSQ",
+            "created_at": "2026-09-20T09:43:03.713580+08:00"
+          }
+        },
+        {
+          "role": "user",
+          "text": "那你帮我查看一下今天手机日历的。",
+          "meta": {
+            "req_id": "6F404286-B627-44CA-9F91-6F2F1B4DC32F",
+            "task_id": "task_0AQkvs6Ivlk2yMgAlDHi0D",
+            "created_at": "2026-09-20T09:43:14.949000+08:00"
+          }
+        }
+      ]
+    },
+    "ret": {
+      "task_name": "router",
+      "resolved_config": {
+        "model": "bailian/qwen3.7-plus",
+        "llm_name": "qwen37",
+        "provider": "bailian"
+      },
+      "llm_result": {
+        "ok": true,
+        "latency_ms": 8891,
+        "token_input": 9408,
+        "token_output": 470,
+        "text": "{\"llm_intent\":\"NEW\",\"reason\":\"用户要求查看今天手机日历的安排，需要调用日历列表工具进行查询。\",\"tools\":[\"list_events\"],\"domain\":\"other\"}",
+        "tool_calls": []
+      },
+      "parsed_output": {
+        "reason": "用户要求查看今天手机日历的安排，需要调用日历列表工具进行查询。",
+        "llm_intent": "NEW",
+        "text": "",
+        "router_tools": [
+          "list_events"
+        ],
+        "domain": "other"
+      }
+    }
+  }
+]
