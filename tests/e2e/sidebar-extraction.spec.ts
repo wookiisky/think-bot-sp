@@ -41,7 +41,7 @@ test('side panel 先恢复 bootstrap，再在放行后进入提取', async ({ co
           systemPrompt: '',
           filterCot: false,
           extractionMethod: 'readability',
-          includePageContentByDefault: true,
+          includePageContentByDefault: false,
         },
         models: [],
         quickInputs: [],
@@ -77,4 +77,24 @@ test('side panel 先恢复 bootstrap，再在放行后进入提取', async ({ co
   await expect(sidepanel.getByTestId('sidebar-extraction-panel')).toContainText('This domain is for use in documentation examples');
   await expect(sidepanel.getByTestId('sidebar-extraction-panel')).toContainText('[Learn more](https://iana.org/domains/example)');
   await expect(sidepanel.getByRole('button', { name: 'Readability' })).toHaveAttribute('aria-pressed', 'true');
+
+  // 同一 URL 换到另一个浏览器标签，已有正文和页面偏好应保留，但仍须重新确认。
+  const second = await context.newPage();
+  await second.route(page.url(), (route) => route.fulfill({
+    contentType: 'text/html',
+    body: '<html><body><article><h1>Second page</h1><p>This is the refreshed article from the second browser tab.</p></article></body></html>',
+  }));
+  await second.goto(page.url());
+  const secondId = await serviceWorker.evaluate(async ({ id, url }) => {
+    const tabs = await chrome.tabs.query({ url });
+    return tabs.find((item) => item.id !== id)?.id;
+  }, tab);
+  if (!secondId) throw new Error('未找到第二个测试标签');
+  await sidepanel.goto(
+    `chrome-extension://${extensionId}/${EXTENSION_PAGES.sidePanel}?tabId=${secondId}&pageUrl=${encodeURIComponent(page.url())}`,
+  );
+  await expect(sidepanel.getByText('当前页面命中黑名单')).toBeVisible();
+  await expect(sidepanel.getByRole('button', { name: '包含页面内容' })).toHaveAttribute('aria-pressed', 'false');
+  await sidepanel.getByRole('button', { name: '继续提取' }).click();
+  await expect(sidepanel.getByTestId('sidebar-extraction-panel')).toContainText('refreshed article from the second browser tab');
 });

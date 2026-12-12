@@ -120,10 +120,13 @@ export const normalizePageUrl = (rawUrl: string): string => {
 /** 创建页面记录。 */
 export const buildPageRecord = ({
   url,
+  includePageContent = true,
   promptTabStates = [],
   now = Date.now(),
 }: {
   url: string;
+  /** 未配置时沿用旧版新页面的默认值。 */
+  includePageContent?: boolean | undefined;
   promptTabStates?: Array<z.input<typeof promptTabStateSchema>>;
   now?: number;
 }) =>
@@ -135,7 +138,7 @@ export const buildPageRecord = ({
     faviconUrl: '',
     content: '',
     extractionMethod: 'readability',
-    includePageContent: true,
+    includePageContent,
     promptTabStates,
     createdAt: now,
     updatedAt: now,

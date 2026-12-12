@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { createChromeLocalAdapter } from '../../../src/repositories/chrome-local-adapter';
+import { createPageRepository } from '../../../src/repositories/page-repository';
 import { createConversationRepository } from '../../../src/repositories/conversation-repository';
 import {
   sidebarPortEventSchema,
@@ -582,6 +583,52 @@ describe('runtime-messaging', () => {
     ).toThrow(/sidebar\.html/i);
   });
 
+  it('重复发送被调度器拒绝时不改写页面正文偏好和标签初始化状态', async () => {
+    const pageUrl = 'https://example.com/article';
+    const pageRepository = createPageRepository(createChromeLocalAdapter(createFakeStorageArea()));
+    const before = await pageRepository.setIncludePageContent({ url: pageUrl, normalizedUrl: pageUrl, includePageContent: false });
+    const handler = createSidebarCommandHandler({
+      runtime: { id: 'ext-id' }, pageRepository, sessionRegistry: createSidebarSessionRegistry(),
+      conversationRepository: { listPageConversations: vi.fn(), listPageLoadingStates: vi.fn() },
+      blacklistRepository: { isBlocked: vi.fn(), getMatchedRuleId: vi.fn() },
+      chatDispatchService: {
+        dispatchChat: vi.fn().mockRejectedValue(new Error('TURN_IN_PROGRESS')),
+        editUserMessage: vi.fn(), retryUserMessage: vi.fn(), retryMessage: vi.fn(), expandBranches: vi.fn(),
+      },
+    });
+    await expect(handler({
+      type: 'SEND_CHAT', tabId: 7, pageUrl, promptTabId: 'chat', modelId: 'model-1', text: '并发请求', images: [],
+      includePageContent: true,
+    }, { sender: { id: 'ext-id', url: 'chrome-extension://ext-id/sidebar.html' } })).rejects.toThrow('TURN_IN_PROGRESS');
+    expect(await pageRepository.getPage(pageUrl)).toEqual(before);
+  });
+
+  it('快捷输入只为本次请求携带缓存正文，不覆盖页面关闭偏好', async () => {
+    const pageUrl = 'https://example.com/article';
+    const pageRepository = createPageRepository(createChromeLocalAdapter(createFakeStorageArea()));
+    await pageRepository.setIncludePageContent({ url: pageUrl, normalizedUrl: pageUrl, includePageContent: false });
+    await pageRepository.saveExtractionResult({
+      url: pageUrl, normalizedUrl: pageUrl, title: '示例', faviconUrl: '', content: '缓存正文', extractionMethod: 'readability',
+    });
+    const dispatchChat = vi.fn().mockResolvedValue({
+      sessionId: 'session', messageId: 'assistant', branchSessions: [], cancel: vi.fn(), done: Promise.resolve(),
+    });
+    const handler = createSidebarCommandHandler({
+      runtime: { id: 'ext-id' }, pageRepository, sessionRegistry: createSidebarSessionRegistry(),
+      conversationRepository: { listPageConversations: vi.fn(), listPageLoadingStates: vi.fn() },
+      blacklistRepository: { isBlocked: vi.fn(), getMatchedRuleId: vi.fn() },
+      chatDispatchService: { dispatchChat, editUserMessage: vi.fn(), retryUserMessage: vi.fn(), retryMessage: vi.fn(), expandBranches: vi.fn() },
+    });
+
+    await handler({
+      type: 'SEND_CHAT', tabId: 7, pageUrl, promptTabId: 'summary', modelId: 'model-1', text: '总结', images: [],
+      includePageContent: true, pageContentScope: 'request',
+    }, { sender: { id: 'ext-id', url: 'chrome-extension://ext-id/sidebar.html' } });
+
+    expect(dispatchChat).toHaveBeenCalledWith(expect.objectContaining({ pageContent: '缓存正文' }));
+    expect((await pageRepository.getPage(pageUrl))?.includePageContent).toBe(false);
+  });
+
   it('阶段 4 命令会路由发送与停止会话', async () => {
     const cancel = vi.fn();
     const logger = {
@@ -589,17 +636,20 @@ describe('runtime-messaging', () => {
       warn: vi.fn(),
       error: vi.fn(),
     };
-    const dispatchChat = vi.fn().mockResolvedValue({
-      branchSessions: [],
-      sessionId: 'session-1',
-      userMessageId: 'user-1',
-      messageId: 'assistant-1',
-      branchId: '',
-      modelId: 'model-1',
-      modelLabel: '',
-      branches: [],
-      cancel,
-      done: new Promise(() => undefined),
+    const dispatchChat = vi.fn(async ({ onAccepted }) => {
+      await onAccepted();
+      return {
+        branchSessions: [],
+        sessionId: 'session-1',
+        userMessageId: 'user-1',
+        messageId: 'assistant-1',
+        branchId: '',
+        modelId: 'model-1',
+        modelLabel: '',
+        branches: [],
+        cancel,
+        done: new Promise(() => undefined),
+      };
     });
     const pageRepository = {
       getPage: vi.fn().mockResolvedValue({
@@ -691,6 +741,7 @@ describe('runtime-messaging', () => {
       includePageContent: true,
     });
     expect(dispatchChat).toHaveBeenCalledWith({
+      onAccepted: expect.any(Function),
       normalizedUrl: 'https://example.com/article',
       promptTabId: 'chat',
       modelId: 'model-1',

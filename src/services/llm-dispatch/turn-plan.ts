@@ -31,10 +31,17 @@ export const toInitialBranchSeeds = (plans: InitialBranchPlan[]) =>
     isPrimary: plan.isPrimary,
   }));
 
+/** 一次调度只读取一个配置快照，防止主分支和并行分支读取到不同版本。 */
+export const requireTurnModel = (config: ExtensionConfig, modelId: string) => {
+  const model = config.models.find((item) => item.id === modelId);
+  if (!model) throw new Error(`model not found: ${modelId}`);
+  return model;
+};
+
 /** 为本轮首发生成初始并行分支计划，主模型始终排在第一位。 */
-export const resolveInitialBranchPlans = async (input: {
+export const resolveInitialBranchPlans = (input: {
   /** 依赖集合。 */
-  deps: Pick<ChatDispatchServiceDeps, 'configRepository' | 'providerRegistry'>;
+  deps: Pick<ChatDispatchServiceDeps, 'providerRegistry'>;
   /** 当前配置。 */
   config: ExtensionConfig;
   /** promptTab 稳定 id。 */
@@ -47,7 +54,7 @@ export const resolveInitialBranchPlans = async (input: {
   hasImages: boolean;
   /** 日志。 */
   logger: Pick<DispatchLogger, 'warn'>;
-}): Promise<InitialBranchPlan[]> => {
+}): InitialBranchPlan[] => {
   const seen = new Set<string>();
   const orderedModelIds = [input.primaryModelId, ...resolvePromptTabParallelModelIds(input.config, input.promptTabId)].filter((modelId) => {
     if (seen.has(modelId)) {
@@ -57,26 +64,20 @@ export const resolveInitialBranchPlans = async (input: {
     return true;
   });
 
-  const plans = await Promise.all(
-    orderedModelIds.map(async (modelId, index) => {
-      const model = await input.deps.configRepository.getModelById(modelId);
-      if (!model) {
-        throw new Error(`model not found: ${modelId}`);
-      }
-
-      const resolvedModel = input.deps.providerRegistry.resolveProviderModel(model, {
-        reasoningEffort: resolveModelReasoningEffort(input.config.basic, model),
-      });
-      return {
-        branchId: input.createMessageId(),
-        modelId,
-        modelLabel: resolvedModel.modelLabel,
-        isPrimary: index === 0,
-        model,
-        resolvedModel,
-      };
-    }),
-  );
+  const plans = orderedModelIds.map((modelId, index) => {
+    const model = requireTurnModel(input.config, modelId);
+    const resolvedModel = input.deps.providerRegistry.resolveProviderModel(model, {
+      reasoningEffort: resolveModelReasoningEffort(input.config.basic, model),
+    });
+    return {
+      branchId: input.createMessageId(),
+      modelId,
+      modelLabel: resolvedModel.modelLabel,
+      isPrimary: index === 0,
+      model,
+      resolvedModel,
+    };
+  });
   if (!input.hasImages) {
     return plans;
   }

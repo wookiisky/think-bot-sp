@@ -200,6 +200,7 @@ workspace.promptStatus.autoError: Auto Trigger Failed
 workspace.promptStatus.autoDone: Auto Trigger Done
 workspace.promptStatus.ready: Initialized
 workspace.notice.sendFailed: Failed to send. Please retry.
+workspace.notice.turnInProgress: A reply is in progress in this tab. Wait for it to finish or stop it before sending again.
 workspace.notice.editFailed: Failed to edit. Please retry.
 workspace.notice.retryFailed: Failed to retry. Please retry.
 workspace.notice.expandBranchFailed: Failed to add a branch. Please retry.
@@ -232,6 +233,7 @@ sidebar.resizeExtraction: Resize Extraction Panel
 sidebar.notice.emptyExtraction: No extracted content
 sidebar.notice.copySuccess: Extracted content copied
 sidebar.notice.copyFailed: Failed to copy extracted content. Please retry.
+sidebar.notice.confirmContinueFailed: Could not confirm access. Please retry.
 sidebar.notice.reExtractFailed: Failed to re-extract. Please retry.
 sidebar.notice.clearPageConfirm: Clear the current page data? This removes the extracted content cache and all conversations for the current page.
 sidebar.notice.clearPageSuccess: Current page data cleared

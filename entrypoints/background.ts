@@ -309,6 +309,7 @@ export default defineBackground(() => {
         const config = await configRepository.getConfig();
         return extractionService.extractPage({
           ...input,
+          includePageContentByDefault: config.basic.includePageContentByDefault,
           jinaApiKey: config.basic.jinaApiKey,
           jinaResponseTemplate: config.basic.jinaResponseTemplate,
         });

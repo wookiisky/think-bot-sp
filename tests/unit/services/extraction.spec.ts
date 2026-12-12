@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import contentScript from '../../../entrypoints/content';
+import { createChromeLocalAdapter } from '../../../src/repositories/chrome-local-adapter';
+import { createPageRepository } from '../../../src/repositories/page-repository';
+import { createFakeStorageArea } from '../../helpers/fake-storage';
 import { createContentSource } from '../../../src/services/extraction/content-source';
 import { createExtractionService } from '../../../src/services/extraction/extraction-service';
 import { applyJinaResponseTemplate, createJinaClient } from '../../../src/services/extraction/jina-client';
@@ -14,6 +17,7 @@ const extractionInput = {
   tabId: 7,
   pageUrl: metadata.url,
   method: 'readability' as const,
+  includePageContentByDefault: true,
   jinaApiKey: '',
   jinaResponseTemplate: '{{content}}',
 };
@@ -29,6 +33,19 @@ const setupService = () => {
 };
 
 describe('extraction service', () => {
+  it.each(['readability', 'jina'] as const)('%s 首次提取保存关闭偏好，重新提取保留已有页面设置', async (method) => {
+    const { logger, contentSource, jinaClient } = setupService();
+    contentSource.collect.mockResolvedValue({ ...metadata, readability: { content: '正文', title: '标题' } });
+    const storage = createChromeLocalAdapter(createFakeStorageArea());
+    const service = createExtractionService({ logger, contentSource, jinaClient, pageRepository: createPageRepository(storage) });
+    const reopened = createPageRepository(storage);
+
+    await service.extractPage({ ...extractionInput, method, includePageContentByDefault: false });
+    expect((await reopened.getPage(metadata.url))?.includePageContent).toBe(false);
+    await service.extractPage({ ...extractionInput, method, includePageContentByDefault: true });
+    expect((await reopened.getPage(metadata.url))?.includePageContent).toBe(false);
+  });
+
   it('使用 content script 返回的 Readability Markdown，只请求所选方法', async () => {
     const { service, contentSource, jinaClient, pageRepository } = setupService();
     contentSource.collect.mockResolvedValue({ ...metadata, readability: { content: '# Title\n\nBody', title: 'Title' } });

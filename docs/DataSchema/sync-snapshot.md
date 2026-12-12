@@ -81,10 +81,12 @@
 - 会话：
   - 按 `ConversationRecord.id` 合并
   - 时间更新的一侧覆盖旧会话记录
+  - 上传副本中的 `loading` 回答和分支转为 `cancelled`，保留已有正文，同步更新消息和最近助手摘要的状态，不改变时间戳。页面上的 `queued / running` 自动触发状态转为 `idle`。
 - 删除：
   - 先比较页面墓碑 `deletedAt`
   - 若 `deletedAt >= page.updatedAt`，页面与其全部会话都视为已删除
   - 只有当新的页面记录 `updatedAt > deletedAt` 时，才允许同 URL 页面重新出现
+  - 页面重新出现后，仍排除含有 `createdAt <= deletedAt` 消息的会话。若同时存在标签清空记录，两者中较晚的时间生效。
   - `extractionCaches` 的 `updatedAt` 不能让已删除页面复活
 - 最近同步时间：
   - 取本地与远端非空值中的较大者
@@ -98,7 +100,7 @@
   - 本地和远端时钟差导致删除比较混乱。
   - 墓碑丢失会导致远端数据被错误复活。
   - 没有统一的合并顺序会导致整包快照覆盖较新的局部数据。
-  - `LoadingStateRecord` 不参与同步，因此手动同步期间不以它作为冲突依据。
+  - `LoadingStateRecord` 只在本地用于识别需要保护的活动会话，不随快照传输。
 
 ## 6. 测试要求
 

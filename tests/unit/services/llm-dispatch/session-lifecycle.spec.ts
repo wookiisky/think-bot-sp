@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createDefaultConfig } from '../../../../src/domain/config/config-schema';
+import { createDefaultConfig, modelConfigSchema } from '../../../../src/domain/config/config-schema';
 import { createChromeLocalAdapter } from '../../../../src/repositories/chrome-local-adapter';
 import { createConversationRepository } from '../../../../src/repositories/conversation-repository';
 import { createChatDispatchService } from '../../../../src/services/llm-dispatch/chat-dispatch-service';
+import { createDispatchConfigRepository } from '../../../helpers/dispatch-config-repository';
 import { createFakeStorageArea } from '../../../helpers/fake-storage';
 
 type Deferred = {
@@ -43,23 +44,7 @@ describe('chat-dispatch-service session lifecycle', () => {
   it('完成流式输出后会收敛助手消息并清理 loading', async () => {
     const storage = createFakeStorageArea();
     const conversationRepository = createConversationRepository(createChromeLocalAdapter(storage));
-    const configRepository = {
-      getModelById: vi.fn().mockResolvedValue({
-        id: 'model-1',
-        name: '主模型',
-        provider: 'openai-compatible',
-        enabled: true,
-        model: 'gpt-4.1-mini',
-        baseUrl: 'https://api.example.com',
-        apiKey: 'token',
-        deployment: '',
-        tools: [],
-        thinkingBudget: null,
-        supportsImages: true,
-        order: 0,
-        deletedAt: null,
-      }),
-    };
+    const configRepository = createDispatchConfigRepository('model-1');
     const providerRegistry = {
       resolveProviderModel: vi.fn().mockReturnValue({
         providerId: 'openai-compatible',
@@ -105,7 +90,7 @@ describe('chat-dispatch-service session lifecycle', () => {
         return () => ids.shift() ?? 'exhausted';
       })(),
       now: (() => {
-        const values = [10, 11, 12, 13, 14];
+        const values = [10, 12, 13, 14];
         return () => values.shift() ?? 99;
       })(),
     });
@@ -230,23 +215,7 @@ describe('chat-dispatch-service session lifecycle', () => {
       })(),
     });
     const service = createChatDispatchService({
-      configRepository: {
-        getModelById: vi.fn().mockResolvedValue({
-          id: 'model-ctx',
-          name: '主模型',
-          provider: 'openai-compatible',
-          enabled: true,
-          model: 'gpt-4.1-mini',
-          baseUrl: 'https://api.example.com',
-          apiKey: 'token',
-          deployment: '',
-          tools: [],
-          thinkingBudget: null,
-          supportsImages: true,
-          order: 0,
-          deletedAt: null,
-        }),
-      },
+      configRepository: createDispatchConfigRepository('model-ctx'),
       providerRegistry: {
         resolveProviderModel: vi.fn().mockReturnValue({
           providerId: 'openai-compatible',
@@ -304,23 +273,7 @@ describe('chat-dispatch-service session lifecycle', () => {
     const storage = createFakeStorageArea();
     const conversationRepository = createConversationRepository(createChromeLocalAdapter(storage));
     const gate = createDeferred();
-    const configRepository = {
-      getModelById: vi.fn().mockResolvedValue({
-        id: 'model-1',
-        name: '主模型',
-        provider: 'openai-compatible',
-        enabled: true,
-        model: 'gpt-4.1-mini',
-        baseUrl: 'https://api.example.com',
-        apiKey: 'token',
-        deployment: '',
-        tools: [],
-        thinkingBudget: null,
-        supportsImages: true,
-        order: 0,
-        deletedAt: null,
-      }),
-    };
+    const configRepository = createDispatchConfigRepository('model-1');
     const providerRegistry = {
       resolveProviderModel: vi.fn().mockReturnValue({
         providerId: 'openai-compatible',
@@ -367,7 +320,7 @@ describe('chat-dispatch-service session lifecycle', () => {
         return () => ids.shift() ?? 'exhausted';
       })(),
       now: (() => {
-        const values = [20, 21, 22, 23];
+        const values = [20, 22, 23];
         return () => values.shift() ?? 99;
       })(),
     });
@@ -461,23 +414,7 @@ describe('chat-dispatch-service session lifecycle', () => {
   it('流式异常会把助手消息收敛为 error 并清理 loading', async () => {
     const storage = createFakeStorageArea();
     const conversationRepository = createConversationRepository(createChromeLocalAdapter(storage));
-    const configRepository = {
-      getModelById: vi.fn().mockResolvedValue({
-        id: 'model-1',
-        name: '主模型',
-        provider: 'openai-compatible',
-        enabled: true,
-        model: 'gpt-4.1-mini',
-        baseUrl: 'https://api.example.com',
-        apiKey: 'token',
-        deployment: '',
-        tools: [],
-        thinkingBudget: null,
-        supportsImages: true,
-        order: 0,
-        deletedAt: null,
-      }),
-    };
+    const configRepository = createDispatchConfigRepository('model-1');
     const providerRegistry = {
       resolveProviderModel: vi.fn().mockReturnValue({
         providerId: 'openai-compatible',
@@ -507,7 +444,7 @@ describe('chat-dispatch-service session lifecycle', () => {
         return () => ids.shift() ?? 'exhausted';
       })(),
       now: (() => {
-        const values = [30, 31, 32, 33];
+        const values = [30, 32, 33];
         return () => values.shift() ?? 99;
       })(),
     });
@@ -599,23 +536,7 @@ describe('chat-dispatch-service session lifecycle', () => {
       responseBody: '{"error":{"message":"raw provider response"}}',
     });
     const service = createChatDispatchService({
-      configRepository: {
-        getModelById: vi.fn().mockResolvedValue({
-          id: 'model-raw-error',
-          name: '主模型',
-          provider: 'openai-compatible',
-          enabled: true,
-          model: 'gpt-4.1-mini',
-          baseUrl: 'https://api.example.com',
-          apiKey: 'token',
-          deployment: '',
-          tools: [],
-          thinkingBudget: null,
-          supportsImages: true,
-          order: 0,
-          deletedAt: null,
-        }),
-      },
+      configRepository: createDispatchConfigRepository('model-raw-error'),
       providerRegistry: {
         resolveProviderModel: vi.fn().mockReturnValue({
           providerId: 'openai-compatible',
@@ -687,30 +608,7 @@ describe('chat-dispatch-service session lifecycle', () => {
       const conversationRepository = createConversationRepository(createChromeLocalAdapter(storage));
       const publishToPromptTab = vi.fn();
       const service = createChatDispatchService({
-        configRepository: {
-          getConfig: vi.fn().mockResolvedValue(
-            createDefaultConfig({
-              basic: {
-                llmRequestTimeoutSeconds: 1,
-              },
-            }),
-          ),
-          getModelById: vi.fn().mockResolvedValue({
-            id: 'model-timeout',
-            name: '主模型',
-            provider: 'openai-compatible',
-            enabled: true,
-            model: 'gpt-4.1-mini',
-            baseUrl: 'https://api.example.com',
-            apiKey: 'token',
-            deployment: '',
-            tools: [],
-            thinkingBudget: null,
-            supportsImages: true,
-            order: 0,
-            deletedAt: null,
-          }),
-        },
+        configRepository: createDispatchConfigRepository('model-timeout', { llmRequestTimeoutSeconds: 1 }),
         providerRegistry: {
           resolveProviderModel: vi.fn().mockReturnValue({
             providerId: 'openai-compatible',
@@ -776,23 +674,7 @@ describe('chat-dispatch-service session lifecycle', () => {
     const conversationRepository = createConversationRepository(createChromeLocalAdapter(storage));
     const publishToPromptTab = vi.fn();
     const service = createChatDispatchService({
-      configRepository: {
-        getModelById: vi.fn().mockResolvedValue({
-          id: 'model-1',
-          name: '主模型',
-          provider: 'openai-compatible',
-          enabled: true,
-          model: 'gpt-4.1-mini',
-          baseUrl: 'https://api.example.com',
-          apiKey: 'token',
-          deployment: '',
-          tools: [],
-          thinkingBudget: null,
-          supportsImages: true,
-          order: 0,
-          deletedAt: null,
-        }),
-      },
+      configRepository: createDispatchConfigRepository('model-1'),
       providerRegistry: {
         resolveProviderModel: vi.fn().mockReturnValue({
           providerId: 'openai-compatible',
@@ -818,7 +700,7 @@ describe('chat-dispatch-service session lifecycle', () => {
         return () => ids.shift() ?? 'exhausted';
       })(),
       now: (() => {
-        const values = [40, 41, 42, 43, 44];
+        const values = [40, 42, 43, 44];
         return () => values.shift() ?? 99;
       })(),
     });
@@ -889,23 +771,7 @@ describe('chat-dispatch-service session lifecycle', () => {
   it('图片输入与模型能力不匹配时直接失败且不启动流', async () => {
     const storage = createFakeStorageArea();
     const conversationRepository = createConversationRepository(createChromeLocalAdapter(storage));
-    const configRepository = {
-      getModelById: vi.fn().mockResolvedValue({
-        id: 'model-2',
-        name: '纯文本模型',
-        provider: 'openai-compatible',
-        enabled: true,
-        model: 'gpt-4.1-mini',
-        baseUrl: 'https://api.example.com',
-        apiKey: 'token',
-        deployment: '',
-        tools: [],
-        thinkingBudget: null,
-        supportsImages: false,
-        order: 0,
-        deletedAt: null,
-      }),
-    };
+    const configRepository = createDispatchConfigRepository('model-2', { supportsImages: false });
     const providerRegistry = {
       resolveProviderModel: vi.fn().mockReturnValue({
         providerId: 'openai-compatible',
@@ -960,23 +826,7 @@ describe('chat-dispatch-service session lifecycle', () => {
       ...baseRepository,
       saveLoadingState: vi.fn().mockRejectedValue(new Error('save loading failed')),
     };
-    const configRepository = {
-      getModelById: vi.fn().mockResolvedValue({
-        id: 'model-5',
-        name: '主模型',
-        provider: 'openai-compatible',
-        enabled: true,
-        model: 'gpt-4.1-mini',
-        baseUrl: 'https://api.example.com',
-        apiKey: 'token',
-        deployment: '',
-        tools: [],
-        thinkingBudget: null,
-        supportsImages: true,
-        order: 0,
-        deletedAt: null,
-      }),
-    };
+    const configRepository = createDispatchConfigRepository('model-5');
     const providerRegistry = {
       resolveProviderModel: vi.fn().mockReturnValue({
         providerId: 'openai-compatible',
@@ -1048,23 +898,7 @@ describe('chat-dispatch-service session lifecycle', () => {
       ...baseRepository,
       removeLoadingState: vi.fn().mockRejectedValue(new Error('cleanup failed')),
     };
-    const configRepository = {
-      getModelById: vi.fn().mockResolvedValue({
-        id: 'model-6',
-        name: '主模型',
-        provider: 'openai-compatible',
-        enabled: true,
-        model: 'gpt-4.1-mini',
-        baseUrl: 'https://api.example.com',
-        apiKey: 'token',
-        deployment: '',
-        tools: [],
-        thinkingBudget: null,
-        supportsImages: true,
-        order: 0,
-        deletedAt: null,
-      }),
-    };
+    const configRepository = createDispatchConfigRepository('model-6');
     const providerRegistry = {
       resolveProviderModel: vi.fn().mockReturnValue({
         providerId: 'openai-compatible',
@@ -1093,7 +927,7 @@ describe('chat-dispatch-service session lifecycle', () => {
         return () => ids.shift() ?? 'exhausted';
       })(),
       now: (() => {
-        const values = [60, 61, 62, 63];
+        const values = [60, 62, 63];
         return () => values.shift() ?? 99;
       })(),
     });
@@ -1175,23 +1009,7 @@ describe('chat-dispatch-service session lifecycle', () => {
   it('port 事件发布失败时不会覆盖已持久化的主生命周期结果', async () => {
     const storage = createFakeStorageArea();
     const conversationRepository = createConversationRepository(createChromeLocalAdapter(storage));
-    const configRepository = {
-      getModelById: vi.fn().mockResolvedValue({
-        id: 'model-7',
-        name: '主模型',
-        provider: 'openai-compatible',
-        enabled: true,
-        model: 'gpt-4.1-mini',
-        baseUrl: 'https://api.example.com',
-        apiKey: 'token',
-        deployment: '',
-        tools: [],
-        thinkingBudget: null,
-        supportsImages: true,
-        order: 0,
-        deletedAt: null,
-      }),
-    };
+    const configRepository = createDispatchConfigRepository('model-7');
     const providerRegistry = {
       resolveProviderModel: vi.fn().mockReturnValue({
         providerId: 'openai-compatible',
@@ -1385,45 +1203,10 @@ describe('chat-dispatch-service session lifecycle', () => {
     }));
     const service = createChatDispatchService({
       configRepository: {
-        getConfig: vi.fn().mockResolvedValue({
-          version: '2.0.0',
-          updatedAt: 10,
-          basic: {
-            theme: 'system',
-            language: 'zh-CN',
-            defaultModelId: 'model-main',
-            branchModelIds: ['model-main', 'model-branch-a'],
-            systemPrompt: '',
-            filterCot: false,
-            extractionMethod: 'readability',
-            includePageContentByDefault: true,
-          },
-          models: Object.values(models),
-          quickInputs: [
-            {
-              id: 'quick-summary',
-              name: '总结',
-              prompt: '请总结',
-              autoTrigger: false,
-              modelId: 'model-main',
-              branchModelIds: ['model-branch-b'],
-              order: 0,
-              deletedAt: null,
-            },
-          ],
-          sync: {
-            enabled: false,
-            provider: 'none',
-            gistToken: '',
-            gistId: '',
-            webdavUrl: '',
-            webdavUsername: '',
-            webdavPassword: '',
-            lastSyncAt: null,
-          },
-          blacklist: [],
+        getConfig: async () => createDefaultConfig({
+          models: Object.values(models).map((model) => modelConfigSchema.parse(model)),
+          basic: { defaultModelId: 'model-main', parallelModelIds: ['model-main', 'model-branch-a'] },
         }),
-        getModelById: vi.fn().mockImplementation(async (modelId: keyof typeof models) => models[modelId] ?? null),
       },
       providerRegistry: {
         resolveProviderModel: vi.fn().mockImplementation((model) => ({
@@ -1605,50 +1388,7 @@ describe('chat-dispatch-service session lifecycle', () => {
     });
     const publishToPromptTab = vi.fn();
     const service = createChatDispatchService({
-      configRepository: {
-        getConfig: vi.fn().mockResolvedValue({
-          version: '2.0.0',
-          updatedAt: 1,
-          basic: {
-            theme: 'system',
-            language: 'zh-CN',
-            defaultModelId: 'model-1',
-            branchModelIds: [],
-            systemPrompt: '',
-            filterCot: false,
-            extractionMethod: 'readability',
-            includePageContentByDefault: true,
-          },
-          models: [],
-          quickInputs: [],
-          sync: {
-            enabled: false,
-            provider: 'none',
-            gistToken: '',
-            gistId: '',
-            webdavUrl: '',
-            webdavUsername: '',
-            webdavPassword: '',
-            lastSyncAt: null,
-          },
-          blacklist: [],
-        }),
-        getModelById: vi.fn().mockResolvedValue({
-          id: 'model-1',
-          name: '主模型',
-          provider: 'openai-compatible',
-          enabled: true,
-          model: 'gpt-4.1-mini',
-          baseUrl: 'https://api.example.com',
-          apiKey: 'token',
-          deployment: '',
-          tools: [],
-          thinkingBudget: null,
-          supportsImages: true,
-          order: 0,
-          deletedAt: null,
-        }),
-      },
+      configRepository: createDispatchConfigRepository('model-1'),
       providerRegistry: {
         resolveProviderModel: vi.fn().mockReturnValue({
           providerId: 'openai-compatible',
@@ -1822,50 +1562,7 @@ describe('chat-dispatch-service session lifecycle', () => {
       })(),
     });
     const service = createChatDispatchService({
-      configRepository: {
-        getConfig: vi.fn().mockResolvedValue({
-          version: '2.0.0',
-          updatedAt: 1,
-          basic: {
-            theme: 'system',
-            language: 'zh-CN',
-            defaultModelId: 'model-1',
-            branchModelIds: [],
-            systemPrompt: '',
-            filterCot: false,
-            extractionMethod: 'readability',
-            includePageContentByDefault: true,
-          },
-          models: [],
-          quickInputs: [],
-          sync: {
-            enabled: false,
-            provider: 'none',
-            gistToken: '',
-            gistId: '',
-            webdavUrl: '',
-            webdavUsername: '',
-            webdavPassword: '',
-            lastSyncAt: null,
-          },
-          blacklist: [],
-        }),
-        getModelById: vi.fn().mockResolvedValue({
-          id: 'model-1',
-          name: '主模型',
-          provider: 'openai-compatible',
-          enabled: true,
-          model: 'gpt-4.1-mini',
-          baseUrl: 'https://api.example.com',
-          apiKey: 'token',
-          deployment: '',
-          tools: [],
-          thinkingBudget: null,
-          supportsImages: true,
-          order: 0,
-          deletedAt: null,
-        }),
-      },
+      configRepository: createDispatchConfigRepository('model-1'),
       providerRegistry: {
         resolveProviderModel: vi.fn().mockReturnValue({
           providerId: 'openai-compatible',
@@ -2000,50 +1697,7 @@ describe('chat-dispatch-service session lifecycle', () => {
       })(),
     });
     const service = createChatDispatchService({
-      configRepository: {
-        getConfig: vi.fn().mockResolvedValue({
-          version: '2.0.0',
-          updatedAt: 1,
-          basic: {
-            theme: 'system',
-            language: 'zh-CN',
-            defaultModelId: 'model-1',
-            branchModelIds: [],
-            systemPrompt: '',
-            filterCot: false,
-            extractionMethod: 'readability',
-            includePageContentByDefault: true,
-          },
-          models: [],
-          quickInputs: [],
-          sync: {
-            enabled: false,
-            provider: 'none',
-            gistToken: '',
-            gistId: '',
-            webdavUrl: '',
-            webdavUsername: '',
-            webdavPassword: '',
-            lastSyncAt: null,
-          },
-          blacklist: [],
-        }),
-        getModelById: vi.fn().mockResolvedValue({
-          id: 'model-1',
-          name: '主模型',
-          provider: 'openai-compatible',
-          enabled: true,
-          model: 'gpt-4.1-mini',
-          baseUrl: 'https://api.example.com',
-          apiKey: 'token',
-          deployment: '',
-          tools: [],
-          thinkingBudget: null,
-          supportsImages: true,
-          order: 0,
-          deletedAt: null,
-        }),
-      },
+      configRepository: createDispatchConfigRepository('model-1'),
       providerRegistry: {
         resolveProviderModel: vi.fn().mockReturnValue({
           providerId: 'openai-compatible',
@@ -2064,7 +1718,7 @@ describe('chat-dispatch-service session lifecycle', () => {
         return () => ids.shift() ?? 'exhausted-user-retry';
       })(),
       now: (() => {
-        const values = [30, 31, 32, 33, 34];
+        const values = [30, 32, 33, 34];
         return () => values.shift() ?? 99;
       })(),
     });

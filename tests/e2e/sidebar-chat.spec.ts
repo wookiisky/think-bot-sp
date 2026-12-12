@@ -1029,6 +1029,7 @@ test('用户消息支持编辑重发，助手消息支持重试并替换旧结�
     });
 
   await expect(sidepanel.getByText('编辑后回答')).toHaveCount(0);
+  await expect(sidepanel.getByRole('button', { name: '发送', exact: true })).toBeEnabled();
 
   await serviceWorker.evaluate(() => {
     (globalThis as typeof globalThis & {

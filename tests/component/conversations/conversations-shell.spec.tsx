@@ -167,6 +167,7 @@ const createConversationsApi = (overrides?: Record<string, unknown>) => ({
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
 });
 
 describe('ConversationsShell', () => {
@@ -885,7 +886,57 @@ const selectPageB = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(within(screen.getByTestId('conversations-page-list')).getByRole('button', { name: '页面 B' }));
 };
 
+/** 暂停第一次读取图片，让测试控制它和后续读取的完成顺序。 */
+const deferNextImageRead = () => {
+  let reader: FileReader | undefined;
+  vi.spyOn(FileReader.prototype, 'readAsDataURL').mockImplementationOnce(function (this: FileReader) {
+    reader = this;
+  });
+  return async (dataUrl: string) => {
+    if (!reader) throw new Error('未启动图片读取');
+    const pendingReader = reader;
+    await act(async () => {
+      Object.defineProperty(pendingReader, 'result', { value: dataUrl });
+      pendingReader.dispatchEvent(new ProgressEvent('load'));
+    });
+  };
+};
+
 describe('ConversationsShell 页面命令归属', () => {
+  it('切页后完成旧页面的图片读取不会覆盖当前页草稿', async () => {
+    const user = userEvent.setup();
+    const { api } = await createTwoPageApi();
+    const finishFirstRead = deferNextImageRead();
+    render(<ConversationsShell api={api} />);
+    await screen.findByText('正文 A');
+    await user.upload(screen.getByLabelText('添加图片'), new File(['A'], 'a.png', { type: 'image/png' }));
+
+    await selectPageB(user);
+    await screen.findByText('正文 B');
+    await user.upload(screen.getByLabelText('添加图片'), new File(['B'], 'b.png', { type: 'image/png' }));
+    expect(await screen.findByAltText('已选图片 1')).toHaveAttribute('src', 'data:image/png;base64,Qg==');
+    await finishFirstRead('data:image/png;base64,QQ==');
+
+    expect(screen.getByAltText('已选图片 1')).toHaveAttribute('src', 'data:image/png;base64,Qg==');
+    expect(screen.queryByAltText('已选图片 2')).toBeNull();
+  });
+
+  it('同一页面先选的图片较晚读完时追加到最新草稿', async () => {
+    const user = userEvent.setup();
+    const api = createConversationsApi();
+    const finishFirstRead = deferNextImageRead();
+    render(<ConversationsShell api={api} />);
+    await screen.findByText('正文 A');
+    const input = screen.getByLabelText('添加图片');
+    await user.upload(input, new File(['A'], 'a.png', { type: 'image/png' }));
+    await user.upload(input, new File(['B'], 'b.png', { type: 'image/png' }));
+    expect(await screen.findByAltText('已选图片 1')).toHaveAttribute('src', 'data:image/png;base64,Qg==');
+    await finishFirstRead('data:image/png;base64,QQ==');
+
+    expect(screen.getByAltText('已选图片 1')).toHaveAttribute('src', 'data:image/png;base64,Qg==');
+    expect(screen.getByAltText('已选图片 2')).toHaveAttribute('src', 'data:image/png;base64,QQ==');
+  });
+
   it.each(['success', 'failure'] as const)('切页后忽略旧页面发送的 %s 响应', async (outcome) => {
     const user = userEvent.setup();
     const { api } = await createTwoPageApi();

@@ -223,9 +223,9 @@ export const WorkspaceWorkbench = ({
             updateComposer(activePromptTab.id, { text });
           }
         }}
-        onImagesChange={(images) => {
+        onImagesChange={(update) => {
           if (activePromptTab) {
-            updateComposer(activePromptTab.id, { images });
+            updateComposer(activePromptTab.id, (composer) => ({ images: update(composer.images) }));
           }
         }}
         onIncludePageContentChange={setIncludePageContent}

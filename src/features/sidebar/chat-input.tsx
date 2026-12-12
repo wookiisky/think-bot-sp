@@ -52,8 +52,8 @@ type ChatInputProps = {
   onSelectModel(modelId: string): void;
   /** 更新文本。 */
   onTextChange(text: string): void;
-  /** 更新图片。 */
-  onImagesChange(images: string[]): void;
+  /** 用当前草稿里的图片计算更新。 */
+  onImagesChange(update: (currentImages: string[]) => string[]): void;
   /** 更新页面正文开关。 */
   onIncludePageContentChange(includePageContent: boolean): void;
   /** 发送输入。 */
@@ -163,7 +163,7 @@ export const ChatInput = ({
                   cancelLabel={t('common.cancel')}
                   confirmLabel={t('workspace.removeImage')}
                   contentTestId={`remove-image-confirm-${index + 1}`}
-                  onConfirm={() => onImagesChange(images.filter((_, imageIndex) => imageIndex !== index))}
+                  onConfirm={() => onImagesChange((currentImages) => currentImages.filter((_, imageIndex) => imageIndex !== index))}
                 >
                   <Tooltip content={`${t('workspace.removeImage')} ${index + 1}`}>
                     <Button
@@ -233,16 +233,15 @@ export const ChatInput = ({
                     if (files.length === 0) {
                       return;
                     }
+                    // 已保存本次选中的文件，可以立即允许用户再次选择。
+                    input.value = '';
                     setImageReadFailed(false);
                     void Promise.all(files.map((file) => fileToDataUrl(file)))
                       .then((dataUrls) => {
-                        onImagesChange([...images, ...dataUrls]);
+                        onImagesChange((currentImages) => [...currentImages, ...dataUrls]);
                       })
                       .catch(() => {
                         setImageReadFailed(true);
-                      })
-                      .finally(() => {
-                        input.value = '';
                       });
                   }}
                 />

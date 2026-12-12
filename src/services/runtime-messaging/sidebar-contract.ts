@@ -111,6 +111,8 @@ export const sidebarSendChatCommandSchema = sidebarCommandBaseSchema.extend({
   images: z.array(z.string()),
   /** 是否附带页面正文。 */
   includePageContent: z.boolean(),
+  /** 默认保存页面开关，快捷输入仅覆盖本次请求。 */
+  pageContentScope: z.enum(['page', 'request']).optional(),
   /** 失败时是否回滚本轮新增消息。 */
   rollbackOnFailure: z.boolean().optional(),
 });

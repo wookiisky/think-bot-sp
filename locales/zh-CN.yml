@@ -200,6 +200,7 @@ workspace.promptStatus.autoError: 自动触发失败
 workspace.promptStatus.autoDone: 自动触发完成
 workspace.promptStatus.ready: 已初始化
 workspace.notice.sendFailed: 发送失败，请重试
+workspace.notice.turnInProgress: 这个标签正在生成回答，请等待完成或停止后再发送。
 workspace.notice.editFailed: 编辑失败，请重试
 workspace.notice.retryFailed: 重试失败，请重试
 workspace.notice.expandBranchFailed: 新增分支失败，请重试
@@ -232,6 +233,7 @@ sidebar.resizeExtraction: 调整提取区高度
 sidebar.notice.emptyExtraction: 当前没有提取内容
 sidebar.notice.copySuccess: 已复制提取内容
 sidebar.notice.copyFailed: 复制提取内容失败，请重试
+sidebar.notice.confirmContinueFailed: 确认放行失败，请重试
 sidebar.notice.reExtractFailed: 重新提取失败，请重试
 sidebar.notice.clearPageConfirm: 确认清空当前页面数据？这会同时清空页面正文缓存和当前页面下的聊天记录。
 sidebar.notice.clearPageSuccess: 已清空当前页面数据

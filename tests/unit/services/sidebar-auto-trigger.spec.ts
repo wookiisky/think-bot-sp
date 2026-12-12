@@ -40,8 +40,11 @@ describe('sidebar-auto-trigger-service', () => {
   });
 
   it('提取成功后会自动触发符合条件的 quickInput，并在完成后写回 done', async () => {
-    const setIncludePageContent = vi.fn().mockResolvedValue(undefined);
-    const setPromptTabState = vi.fn().mockResolvedValue(undefined);
+    const pageRepository = {
+      getPage: vi.fn().mockResolvedValue({ promptTabStates: [] }),
+      setIncludePageContent: vi.fn(),
+      setPromptTabState: vi.fn(),
+    };
     const registerTurn = vi.fn();
     const dispatchChat = vi.fn();
     const session = {
@@ -101,32 +104,13 @@ describe('sidebar-auto-trigger-service', () => {
           }),
         ),
       },
-      pageRepository: {
-        getPage: vi
-          .fn()
-          .mockResolvedValueOnce({
-            promptTabStates: [],
-          })
-          .mockResolvedValueOnce({
-            promptTabStates: [
-              {
-                promptTabId: 'quick-summary',
-                initializedAt: 100,
-                lastAutoTriggerAt: 100,
-                autoTriggerStatus: 'running',
-                lastClearedAt: null,
-              },
-            ],
-          }),
-        setIncludePageContent,
-        setPromptTabState,
-      },
+      pageRepository,
       conversationRepository: {
         getConversation: vi.fn().mockResolvedValue(null),
         getLoadingState: vi.fn().mockResolvedValue(null),
       },
       chatDispatchService: {
-        dispatchChat: dispatchChat.mockResolvedValue(session),
+        dispatchChat: dispatchChat.mockImplementation(async ({ onAccepted }) => { await onAccepted(); return session; }),
       },
       sessionRegistry: {
         registerTurn,
@@ -142,12 +126,8 @@ describe('sidebar-auto-trigger-service', () => {
     });
     await Promise.resolve();
 
-    expect(setIncludePageContent).toHaveBeenCalledWith({
-      normalizedUrl: 'https://example.com/article',
-      url: 'https://example.com/article',
-      includePageContent: true,
-    });
-    expect(setPromptTabState).toHaveBeenNthCalledWith(1, {
+    expect(pageRepository.setIncludePageContent).not.toHaveBeenCalled();
+    expect(pageRepository.setPromptTabState).toHaveBeenNthCalledWith(1, {
       normalizedUrl: 'https://example.com/article',
       url: 'https://example.com/article',
       promptTabId: 'quick-summary',
@@ -156,6 +136,7 @@ describe('sidebar-auto-trigger-service', () => {
       autoTriggerStatus: 'running',
     });
     expect(dispatchChat).toHaveBeenCalledWith({
+      onAccepted: expect.any(Function),
       normalizedUrl: 'https://example.com/article',
       promptTabId: 'quick-summary',
       modelId: 'model-1',
@@ -173,7 +154,7 @@ describe('sidebar-auto-trigger-service', () => {
         promptTabId: 'quick-summary',
       },
     });
-    expect(setPromptTabState).toHaveBeenNthCalledWith(2, {
+    expect(pageRepository.setPromptTabState).toHaveBeenNthCalledWith(2, {
       normalizedUrl: 'https://example.com/article',
       url: 'https://example.com/article',
       promptTabId: 'quick-summary',
@@ -256,7 +237,7 @@ describe('sidebar-auto-trigger-service', () => {
         getLoadingState: vi.fn().mockResolvedValue(null),
       },
       chatDispatchService: {
-        dispatchChat: vi.fn().mockResolvedValue(session),
+        dispatchChat: vi.fn(async ({ onAccepted }) => { await onAccepted(); return session; }),
       },
       sessionRegistry: {
         registerTurn: vi.fn(),
@@ -363,7 +344,7 @@ describe('sidebar-auto-trigger-service', () => {
         getLoadingState: vi.fn().mockResolvedValue(null),
       },
       chatDispatchService: {
-        dispatchChat: vi.fn().mockResolvedValue(session),
+        dispatchChat: vi.fn(async ({ onAccepted }) => { await onAccepted(); return session; }),
       },
       sessionRegistry: {
         registerTurn: vi.fn(),
@@ -565,6 +546,7 @@ describe('sidebar-auto-trigger-service', () => {
     });
 
     expect(dispatchChat).toHaveBeenCalledWith({
+      onAccepted: expect.any(Function),
       normalizedUrl: 'https://example.com/article',
       promptTabId: 'quick-summary',
       modelId: 'model-1',
@@ -576,7 +558,7 @@ describe('sidebar-auto-trigger-service', () => {
     });
   });
 
-  it('调度失败时只展示错误，不持久化 auto error 状态', async () => {
+  it.each(['重复发送', '启动失败'])('自动触发遇到%s时只回退本轮写入的状态', async (reason) => {
     const setPromptTabState = vi.fn().mockResolvedValue(undefined);
     const service = createSidebarAutoTriggerService({
       logger: {
@@ -633,7 +615,11 @@ describe('sidebar-auto-trigger-service', () => {
         getLoadingState: vi.fn().mockResolvedValue(null),
       },
       chatDispatchService: {
-        dispatchChat: vi.fn().mockRejectedValue(new Error('dispatch failed')),
+        dispatchChat: async ({ onAccepted }) => {
+          if (reason === '重复发送') throw new Error('TURN_IN_PROGRESS');
+          await onAccepted?.();
+          throw new Error('dispatch failed');
+        },
       },
       sessionRegistry: {
         registerTurn: vi.fn(),
@@ -648,6 +634,10 @@ describe('sidebar-auto-trigger-service', () => {
       pageContent: '页面正文',
     });
 
+    if (reason === '重复发送') {
+      expect(setPromptTabState).not.toHaveBeenCalled();
+      return;
+    }
     expect(setPromptTabState).toHaveBeenNthCalledWith(1, {
       normalizedUrl: 'https://example.com/article',
       url: 'https://example.com/article',
@@ -721,7 +711,7 @@ describe('sidebar-auto-trigger-service', () => {
         getLoadingState: vi.fn().mockResolvedValue(null),
       },
       chatDispatchService: {
-        dispatchChat,
+        dispatchChat: async (input) => { await input.onAccepted?.(); return dispatchChat(input); },
       },
       sessionRegistry: {
         registerTurn: vi.fn(),

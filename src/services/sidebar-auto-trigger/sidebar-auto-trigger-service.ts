@@ -1,3 +1,5 @@
+import { TURN_IN_PROGRESS } from '../../domain/conversation/conversation-state';
+import type { ChatDispatchInput } from '../llm-dispatch/dispatch-types';
 import { getEnabledCompleteModels, type ExtensionConfig } from '../../domain/config/config-schema';
 import { describeError, type Logger } from '../logger/logger';
 import type { createSidebarSessionRegistry, SidebarSession } from '../runtime-messaging/sidebar-session-registry';
@@ -49,12 +51,6 @@ type SidebarAutoTriggerDeps = {
         lastClearedAt: number | null;
       }>;
     } | null>;
-    /** 强制打开页面级正文开关。 */
-    setIncludePageContent?: (_input: {
-      normalizedUrl: string;
-      url: string;
-      includePageContent: boolean;
-    }) => Promise<unknown>;
     /** 更新页面级 promptTab 运行态。 */
     setPromptTabState: (_input: {
       normalizedUrl: string;
@@ -80,16 +76,7 @@ type SidebarAutoTriggerDeps = {
   /** 主聊天流调度服务。 */
   chatDispatchService: {
     /** 发起主聊天流。 */
-    dispatchChat: (_input: {
-      normalizedUrl: string;
-      promptTabId: string;
-      modelId: string;
-      content: string;
-      displayText?: string;
-      images: string[];
-      pageContent: string;
-      rollbackOnFailure?: boolean;
-    }) => Promise<AutoTriggerSession>;
+    dispatchChat: (input: ChatDispatchInput) => Promise<AutoTriggerSession>;
   };
   /** 活跃会话注册表。 */
   sessionRegistry: Pick<ReturnType<typeof createSidebarSessionRegistry>, 'registerTurn'>;
@@ -182,21 +169,18 @@ export const createSidebarAutoTriggerService = (deps: SidebarAutoTriggerDeps) =>
         // 标记 running 之后的任何失败都必须回退为 idle，所以前置写入也放进同一个 try。
         let markedRunning = false;
         try {
-          await deps.pageRepository.setIncludePageContent?.({
-            normalizedUrl: input.normalizedUrl,
-            url: input.pageUrl,
-            includePageContent: true,
-          });
-          await deps.pageRepository.setPromptTabState({
-            normalizedUrl: input.normalizedUrl,
-            url: input.pageUrl,
-            promptTabId: quickInput.id,
-            initializedAt: triggerAt,
-            lastAutoTriggerAt: triggerAt,
-            autoTriggerStatus: 'running',
-          });
-          markedRunning = true;
           const session = await deps.chatDispatchService.dispatchChat({
+            onAccepted: async () => {
+              await deps.pageRepository.setPromptTabState({
+                normalizedUrl: input.normalizedUrl,
+                url: input.pageUrl,
+                promptTabId: quickInput.id,
+                initializedAt: triggerAt,
+                lastAutoTriggerAt: triggerAt,
+                autoTriggerStatus: 'running',
+              });
+              markedRunning = true;
+            },
             normalizedUrl: input.normalizedUrl,
             promptTabId: quickInput.id,
             modelId,
@@ -259,6 +243,8 @@ export const createSidebarAutoTriggerService = (deps: SidebarAutoTriggerDeps) =>
             });
         } catch (error: unknown) {
           const reason = describeError(error);
+          // 另一个面板已发起同一轮，不覆盖其运行状态。
+          if (!markedRunning && reason === TURN_IN_PROGRESS) continue;
           if (markedRunning) {
             try {
               await deps.pageRepository.setPromptTabState({

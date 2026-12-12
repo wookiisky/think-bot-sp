@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { buildPageRecord } from '../../../src/domain/page/page-schema';
 import { createChromeLocalAdapter } from '../../../src/repositories/chrome-local-adapter';
 import { createPageRepository } from '../../../src/repositories/page-repository';
+import { buildPageStorageKey } from '../../../src/shared/storage-keys';
 import { createFakeStorageArea } from '../../helpers/fake-storage';
 
 describe('page-repository', () => {
@@ -316,6 +317,95 @@ describe('page-repository', () => {
       { normalizedUrl: 'https://example.com/c', title: 'C' },
       { normalizedUrl: 'https://example.com/a', title: 'A' },
     ]);
+  });
+
+  it('历史列表只返回摘要，后续仅批量读取修订过的页面值', async () => {
+    const storage = createFakeStorageArea();
+    const get = vi.spyOn(storage, 'get');
+    const adapter = createChromeLocalAdapter(storage);
+    const writer = createChromeLocalAdapter(storage);
+    const repo = createPageRepository(adapter);
+    const body = '大段提取正文'.repeat(64);
+    const older = { ...buildPageRecord({ url: 'https://example.com/older', now: 1 }), title: '旧页面', content: body };
+    const newer = { ...buildPageRecord({ url: 'https://example.com/newer', now: 2 }), title: '新页面', content: body };
+    const olderKey = buildPageStorageKey(older.normalizedUrl);
+    const newerKey = buildPageStorageKey(newer.normalizedUrl);
+    // 模拟后台启动前已有的页面，修订号尚未记录。
+    await storage.set({ [olderKey]: older, [newerKey]: newer });
+
+    const summaries = [
+      { normalizedUrl: newer.normalizedUrl, url: newer.url, title: '新页面', faviconUrl: '' },
+      { normalizedUrl: older.normalizedUrl, url: older.url, title: '旧页面', faviconUrl: '' },
+    ];
+    await expect(repo.listRecentPages()).resolves.toEqual(summaries);
+    expect(get).toHaveBeenCalledExactlyOnceWith(null);
+    get.mockClear();
+
+    await writer.set({ 'conversation:unrelated:chat': true });
+    await expect(repo.listRecentPages()).resolves.toEqual(summaries);
+    expect(get).not.toHaveBeenCalled();
+
+    const third = { ...buildPageRecord({ url: 'https://example.com/third', now: 3 }), title: '新增页面', content: body };
+    const thirdKey = buildPageStorageKey(third.normalizedUrl);
+    // 时间戳相同的传入记录也应按存储修订号刷新。
+    await writer.set({ [olderKey]: { ...older, title: '已重命名' }, [thirdKey]: third });
+    await expect(repo.listRecentPages()).resolves.toMatchObject([
+      { title: '新增页面' }, { title: '新页面' }, { title: '已重命名' },
+    ]);
+    expect(get).toHaveBeenCalledExactlyOnceWith([olderKey, thirdKey]);
+    get.mockClear();
+
+    await repo.deletePage(newer.normalizedUrl);
+    // 删除方法自身会枚举键，此处只检查更新列表读取了什么。
+    get.mockClear();
+    await expect(repo.listRecentPages()).resolves.toMatchObject([{ title: '新增页面' }, { title: '已重命名' }]);
+    expect(get).toHaveBeenCalledExactlyOnceWith([newerKey]);
+    get.mockClear();
+
+    await writer.clear();
+    await writer.set({ [newerKey]: newer });
+    await expect(repo.listRecentPages()).resolves.toEqual([summaries[0]]);
+    expect(get).toHaveBeenCalledOnce();
+    expect(get).toHaveBeenCalledWith(expect.arrayContaining([olderKey, newerKey, thirdKey]));
+    get.mockClear();
+
+    await expect(repo.listRecentPages()).resolves.toEqual([summaries[0]]);
+    expect(get).not.toHaveBeenCalled();
+  });
+
+  it('先发起的列表读取结束得更晚时仍保留新修订的摘要', async () => {
+    const storage = createFakeStorageArea();
+    const adapter = createChromeLocalAdapter(storage);
+    const repo = createPageRepository(adapter);
+    const page = buildPageRecord({ url: 'https://example.com/article', now: 1 });
+    const key = buildPageStorageKey(page.normalizedUrl);
+    await repo.savePage({ ...page, title: '旧标题' });
+
+    const read = storage.get;
+    let releaseRead = () => {};
+    const waitingForWrite = new Promise<void>((resolve) => { releaseRead = resolve; });
+    let receiveOldSnapshot = () => {};
+    const oldSnapshotReceived = new Promise<void>((resolve) => { receiveOldSnapshot = resolve; });
+    const get = vi.spyOn(storage, 'get').mockImplementationOnce(async <T,>(keys: Parameters<typeof read>[0]) => {
+      const snapshot = await read<T>(keys);
+      receiveOldSnapshot();
+      await waitingForWrite;
+      return snapshot;
+    });
+
+    const earlierList = repo.listRecentPages();
+    await oldSnapshotReceived;
+    try {
+      await adapter.set({ [key]: { ...page, title: '新标题' } });
+      await expect(repo.listRecentPages()).resolves.toMatchObject([{ title: '新标题' }]);
+    } finally {
+      releaseRead();
+    }
+    await expect(earlierList).resolves.toMatchObject([{ title: '旧标题' }]);
+    get.mockClear();
+
+    await expect(repo.listRecentPages()).resolves.toMatchObject([{ title: '新标题' }]);
+    expect(get).not.toHaveBeenCalled();
   });
 
   it('搜索匹配标题、URL 和提取正文', async () => {

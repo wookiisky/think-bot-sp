@@ -307,6 +307,38 @@ describe('SidebarShell', () => {
     expect(await screen.findByTestId('sidebar-extraction-content')).toHaveClass('text-2xl', 'leading-10');
   });
 
+  it('新网页使用配置中的默认提取方式', async () => {
+    const api = createSidebarApi({
+      getConfig: vi.fn().mockResolvedValue({ config: createDefaultConfig({ basic: { extractionMethod: 'jina' } }) }),
+    });
+    render(<SidebarShell api={api} tabId={7} pageUrl="https://example.com/article" />);
+
+    await waitFor(() => expect(api.reExtractContent).toHaveBeenCalledWith(expect.objectContaining({
+      method: 'jina', source: 'panel_bootstrap',
+    })));
+  });
+
+  it('已有缓存的黑名单页面仍可确认，放行失败保持阻断并可再次确认', async () => {
+    const user = userEvent.setup();
+    const fixture = createWorkspaceCommandRaceApi();
+    const api = fixture.api;
+    const bootstrap = await api.getSidebarBootstrap();
+    api.getSidebarBootstrap.mockResolvedValue({ ...bootstrap, blockedByBlacklist: true });
+    api.confirmBlacklistContinue.mockRejectedValueOnce(new Error('failed')).mockResolvedValueOnce({ payload: { allowed: true } });
+    api.reExtractContent.mockResolvedValue({ payload: { content: '刷新正文', extractionMethod: 'readability' } });
+    render(<SidebarShell api={api} tabId={7} pageUrl={fixture.pageUrl} />);
+
+    await user.click(await screen.findByRole('button', { name: '继续提取' }));
+    expect(await screen.findByRole('alert')).toBeVisible();
+    expect(screen.getByLabelText('聊天输入')).toBeDisabled();
+    expect(api.reExtractContent).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: '继续提取' }));
+    expect(await screen.findByText('刷新正文')).toBeVisible();
+    expect(screen.getByLabelText('聊天输入')).toBeEnabled();
+    expect(api.reExtractContent).toHaveBeenCalledWith(expect.objectContaining({ source: 'blacklist_continue' }));
+  });
+
   it('黑名单命中时先显示确认层，不自动提取', async () => {
     const user = userEvent.setup();
     const api = createSidebarApi({
@@ -901,6 +933,7 @@ describe('SidebarShell', () => {
         displayText: '总结',
         images: [],
         includePageContent: true,
+        pageContentScope: 'request',
         rollbackOnFailure: true,
       }),
     );
@@ -1289,6 +1322,7 @@ describe('SidebarShell', () => {
       displayText: '翻译',
       images: [],
       includePageContent: true,
+      pageContentScope: 'request',
       rollbackOnFailure: true,
     });
     expect(within(screen.getByRole('tabpanel', { name: /翻译/ })).getByText('翻译')).toBeVisible();
@@ -1323,7 +1357,7 @@ describe('SidebarShell', () => {
           faviconUrl: '',
           content: '提取内容',
           extractionMethod: 'readability',
-          includePageContent: true,
+          includePageContent: false,
           promptTabStates: [],
           createdAt: 1,
           updatedAt: 1,
@@ -1386,10 +1420,12 @@ describe('SidebarShell', () => {
         displayText: '总结',
         images: [],
         includePageContent: true,
+        pageContentScope: 'request',
         rollbackOnFailure: true,
       }),
     );
 
+    expect(screen.getByLabelText('包含页面内容')).not.toBeChecked();
     await user.click(screen.getByRole('tab', { name: /总结/ }));
     expect(within(screen.getByRole('tabpanel', { name: /总结/ })).getByText('总结')).toBeVisible();
   });

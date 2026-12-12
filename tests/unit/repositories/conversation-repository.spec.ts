@@ -118,6 +118,22 @@ describe('conversation-repository', () => {
     await expect(repo.getLoadingState('https://example.com/a', 'chat')).resolves.toBeNull();
   });
 
+  it('重试复用分支 id 时，旧流清理不删除新会话的状态', async () => {
+    const repo = createConversationRepository(createChromeLocalAdapter(createFakeStorageArea()));
+    const branch = {
+      normalizedUrl: 'https://example.com/a', promptTabId: 'chat', messageId: 'assistant-1',
+      branchId: 'branch-1', modelId: 'model-1', status: 'loading' as const,
+    };
+    await repo.upsertBranchLoadingState({ ...branch, sessionId: 'old', startedAt: 10, now: 10 });
+    await repo.upsertBranchLoadingState({ ...branch, sessionId: 'retry', startedAt: 20, now: 20 });
+    await repo.removeBranchLoadingState(branch.normalizedUrl, branch.promptTabId, branch.branchId, 'old');
+    await expect(repo.getLoadingState(branch.normalizedUrl, branch.promptTabId)).resolves.toMatchObject({
+      sessionId: 'retry', branchStates: [{ branchId: 'branch-1', startedAt: 20 }],
+    });
+    await repo.removeBranchLoadingState(branch.normalizedUrl, branch.promptTabId, branch.branchId, 'retry');
+    await expect(repo.getLoadingState(branch.normalizedUrl, branch.promptTabId)).resolves.toBeNull();
+  });
+
   it('记录主请求和分支请求的大模型调用开始时间', async () => {
     const storage = createFakeStorageArea();
     const repo = createConversationRepository(createChromeLocalAdapter(storage));

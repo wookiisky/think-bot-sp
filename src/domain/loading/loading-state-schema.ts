@@ -11,6 +11,10 @@ export const hasActiveLoading = (loading: {
 
 const branchStateSchema = z.object({
   branchId: z.string().min(1),
+  /** 整轮结束后，独立分支用自己的会话和消息恢复；旧记录缺省。 */
+  sessionId: z.string().min(1).optional(),
+  /** 分支所属的助手消息，不一定是最后一轮。 */
+  messageId: z.string().min(1).optional(),
   status: z.enum(['loading', 'cancelled', 'error']),
   modelId: z.string().min(1),
   startedAt: z.number().int().nonnegative().nullable().default(null),
@@ -60,12 +64,15 @@ export const createLoadingState = ({
   normalizedUrl,
   promptTabId,
   sessionId,
+  messageId,
   startedAt = null,
   now = Date.now(),
 }: {
   normalizedUrl: string;
   promptTabId: string;
   sessionId: string;
+  /** 主请求的助手消息；支持在其他轮次新增分支时继续恢复主请求。 */
+  messageId?: string;
   /** 主请求的大模型调用开始时间。 */
   startedAt?: number | null;
   now?: number;
@@ -78,7 +85,7 @@ export const createLoadingState = ({
     promptTabStatus: 'loading',
     startedAt,
     branchStates: [],
-    resumeTarget: null,
+    resumeTarget: messageId ? { messageId } : null,
     cancelRequested: false,
     updatedAt: now,
   });

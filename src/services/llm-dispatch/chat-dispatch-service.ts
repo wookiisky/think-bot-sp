@@ -1,5 +1,6 @@
-import { createDefaultConfig, resolveModelReasoningEffort, type ExtensionConfig, type ModelConfig } from '../../domain/config/config-schema';
-import type { AssistantMessageRecord } from '../../domain/conversation/conversation-state';
+import { resolveModelReasoningEffort, type ExtensionConfig, type ModelConfig } from '../../domain/config/config-schema';
+import { buildConversationKey } from '../../domain/conversation/conversation-schema';
+import { TURN_IN_PROGRESS, type AssistantMessageRecord } from '../../domain/conversation/conversation-state';
 import type {
   BranchStreamSession,
   ChatDispatchInput,
@@ -18,7 +19,7 @@ import {
   toConversationHistory,
 } from './prompt-assembly';
 import { createStreamSessionFactory } from './stream-session';
-import { resolveInitialBranchPlans, resolveTurnModelId, toInitialBranchSeeds } from './turn-plan';
+import { requireTurnModel, resolveInitialBranchPlans, resolveTurnModelId, toInitialBranchSeeds } from './turn-plan';
 import { createTurnStarter } from './turn-session';
 
 /**
@@ -47,21 +48,6 @@ export const createChatDispatchService = (deps: ChatDispatchServiceDeps) => {
       });
     }
   };
-  /** 兼容旧测试夹具，缺省 getConfig 时按“无并行模型”处理。 */
-  const loadRuntimeConfig = async (): Promise<ExtensionConfig> => {
-    if (typeof deps.configRepository.getConfig !== 'function') {
-      return createDefaultConfig();
-    }
-    return createDefaultConfig(await deps.configRepository.getConfig());
-  };
-  /** 读取模型配置，不存在时直接失败。 */
-  const requireModel = async (modelId: string): Promise<ModelConfig> => {
-    const model = await deps.configRepository.getModelById(modelId);
-    if (!model) {
-      throw new Error(`model not found: ${modelId}`);
-    }
-    return model;
-  };
 
   const createStreamSession = createStreamSessionFactory({ deps, logger, now, createSessionId, publish: publishToPromptTabSafely });
   const startTurnSession = createTurnStarter({ deps, logger, now, publish: publishToPromptTabSafely, createStreamSession });
@@ -70,7 +56,7 @@ export const createChatDispatchService = (deps: ChatDispatchServiceDeps) => {
    * 为一整轮准备执行计划：会话 id、助手消息 id、首轮分支计划与最终模型消息。
    * 发送、编辑重发、用户重试共用这一段，避免三份流水线各自漂移。
    */
-  const prepareTurn = async (input: {
+  const prepareTurn = (input: {
     /** 当前配置。 */
     config: ExtensionConfig;
     /** promptTab 稳定 id。 */
@@ -84,7 +70,7 @@ export const createChatDispatchService = (deps: ChatDispatchServiceDeps) => {
   }) => {
     const sessionId = createSessionId();
     const assistantMessageId = createMessageId();
-    const initialBranchPlans = await resolveInitialBranchPlans({
+    const initialBranchPlans = resolveInitialBranchPlans({
       deps,
       config: input.config,
       promptTabId: input.promptTabId,
@@ -116,7 +102,7 @@ export const createChatDispatchService = (deps: ChatDispatchServiceDeps) => {
   };
 
   /** 在既有助手消息上启动单条分支流之前的公共准备：历史、模型解析与图片能力校验。 */
-  const prepareSingleBranch = async (input: {
+  const prepareSingleBranch = (input: {
     /** 当前配置。 */
     config: ExtensionConfig;
     /** 分支模型。 */
@@ -161,19 +147,70 @@ export const createChatDispatchService = (deps: ChatDispatchServiceDeps) => {
     return null;
   };
 
-  return {
+  /** 重新生成指定用户消息之后的回答。 */
+  type UserTurnInput = {
+    /** 归一化页面 URL。 */
+    normalizedUrl: string;
+    /** promptTab 稳定 id。 */
+    promptTabId: string;
+    /** 目标用户消息 id。 */
+    messageId: string;
+    /** 当前请求真正附带的页面正文。 */
+    pageContent: string;
+  };
+
+  /** 编辑与重试共用一次读取和一次写入，只有编辑才替换用户正文。 */
+  const replayUserTurn = async (input: UserTurnInput, content?: string): Promise<MultiBranchStreamSession> => {
+    const { normalizedUrl, promptTabId, messageId, pageContent } = input;
+    const [config, conversation] = await Promise.all([
+      deps.configRepository.getConfig(),
+      deps.conversationRepository.getConversation(normalizedUrl, promptTabId),
+    ]);
+    if (!conversation) throw new Error('conversation not found');
+    const targetAssistant = findAssistantAfterUser(conversation, messageId);
+    if (!targetAssistant) throw new Error(`assistant message not found after user message: ${messageId}`);
+    const modelId = resolveTurnModelId(targetAssistant);
+    if (!modelId) throw new Error(`assistant model not found: ${targetAssistant.id}`);
+    const turn = prepareTurn({
+      config,
+      promptTabId,
+      primaryModelId: modelId,
+      history: buildConversationHistoryThroughUser(conversation, messageId, content),
+      pageContent,
+    });
+    await deps.conversationRepository.editUserMessage({
+      normalizedUrl,
+      promptTabId,
+      messageId,
+      ...(content !== undefined ? { content } : {}),
+      newAssistantMessageId: turn.assistantMessageId,
+      initialBranches: turn.initialBranches,
+      selectedBranchId: turn.primaryBranch.branchId,
+      now: now(),
+    });
+    return startTurnSession({
+      normalizedUrl,
+      promptTabId,
+      messageId: turn.assistantMessageId,
+      sessionId: turn.sessionId,
+      initialBranchPlans: turn.initialBranchPlans,
+      streamMessages: turn.streamMessages,
+      requestTimeoutSeconds: turn.requestTimeoutSeconds,
+    });
+  };
+
+  const service = {
     /** 启动一次主聊天流。 */
     async dispatchChat(input: ChatDispatchInput): Promise<MultiBranchStreamSession> {
-      const [config, model, conversation] = await Promise.all([
-        loadRuntimeConfig(),
-        requireModel(input.modelId),
+      const [config, conversation] = await Promise.all([
+        deps.configRepository.getConfig(),
         deps.conversationRepository.getConversation(input.normalizedUrl, input.promptTabId),
       ]);
       const userMessageId = createMessageId();
-      const turn = await prepareTurn({
+      const turn = prepareTurn({
         config,
         promptTabId: input.promptTabId,
-        primaryModelId: model.id,
+        primaryModelId: input.modelId,
         history: [
           ...toConversationHistory(conversation?.messages ?? []),
           { role: 'user', content: input.content, images: input.images },
@@ -181,6 +218,7 @@ export const createChatDispatchService = (deps: ChatDispatchServiceDeps) => {
         pageContent: input.pageContent,
       });
 
+      await input.onAccepted?.();
       await deps.conversationRepository.appendUserMessage({
         normalizedUrl: input.normalizedUrl,
         promptTabId: input.promptTabId,
@@ -189,14 +227,11 @@ export const createChatDispatchService = (deps: ChatDispatchServiceDeps) => {
         images: input.images,
         now: now(),
         ...(input.displayText !== undefined ? { displayContent: input.displayText } : {}),
-      });
-      await deps.conversationRepository.appendAssistantMessage({
-        normalizedUrl: input.normalizedUrl,
-        promptTabId: input.promptTabId,
-        messageId: turn.assistantMessageId,
-        initialBranches: turn.initialBranches,
-        selectedBranchId: turn.primaryBranch.branchId,
-        now: now(),
+        assistant: {
+          messageId: turn.assistantMessageId,
+          branches: turn.initialBranches,
+          selectedBranchId: turn.primaryBranch.branchId,
+        },
       });
       return startTurnSession({
         normalizedUrl: input.normalizedUrl,
@@ -211,120 +246,11 @@ export const createChatDispatchService = (deps: ChatDispatchServiceDeps) => {
       });
     },
 
-    /** 编辑用户消息并裁剪其后结果，再重新生成主回答。 */
-    async editUserMessage(input: {
-      /** 归一化页面 URL。 */
-      normalizedUrl: string;
-      /** promptTab 稳定 id。 */
-      promptTabId: string;
-      /** 目标用户消息 id。 */
-      messageId: string;
-      /** 编辑后的用户文本。 */
-      content: string;
-      /** 当前请求真正附带的页面正文。 */
-      pageContent: string;
-    }): Promise<MultiBranchStreamSession> {
-      const [config, conversation] = await Promise.all([
-        loadRuntimeConfig(),
-        deps.conversationRepository.getConversation(input.normalizedUrl, input.promptTabId),
-      ]);
-      if (!conversation) {
-        throw new Error('conversation not found');
-      }
-      const previousAssistant = findAssistantAfterUser(conversation, input.messageId);
-      const modelId = previousAssistant ? resolveTurnModelId(previousAssistant) : null;
-      if (!modelId) {
-        throw new Error(`assistant model not found after user message: ${input.messageId}`);
-      }
-      const model = await requireModel(modelId);
-      const turn = await prepareTurn({
-        config,
-        promptTabId: input.promptTabId,
-        primaryModelId: model.id,
-        history: buildConversationHistoryThroughUser(conversation, input.messageId, input.content),
-        pageContent: input.pageContent,
-      });
+    /** 编辑后按新正文重发。 */
+    editUserMessage: (input: UserTurnInput & { content: string }) => replayUserTurn(input, input.content),
 
-      await deps.conversationRepository.editUserMessage({
-        normalizedUrl: input.normalizedUrl,
-        promptTabId: input.promptTabId,
-        messageId: input.messageId,
-        content: input.content,
-        newAssistantMessageId: turn.assistantMessageId,
-        initialBranches: turn.initialBranches,
-        selectedBranchId: turn.primaryBranch.branchId,
-        now: now(),
-      });
-      return startTurnSession({
-        normalizedUrl: input.normalizedUrl,
-        promptTabId: input.promptTabId,
-        messageId: turn.assistantMessageId,
-        sessionId: turn.sessionId,
-        initialBranchPlans: turn.initialBranchPlans,
-        streamMessages: turn.streamMessages,
-        requestTimeoutSeconds: turn.requestTimeoutSeconds,
-      });
-    },
-
-    /** 重试目标用户消息，裁剪其后的结果并重新生成当前轮。 */
-    async retryUserMessage(input: {
-      /** 归一化页面 URL。 */
-      normalizedUrl: string;
-      /** promptTab 稳定 id。 */
-      promptTabId: string;
-      /** 目标用户消息 id。 */
-      messageId: string;
-      /** 当前请求真正附带的页面正文。 */
-      pageContent: string;
-    }): Promise<MultiBranchStreamSession> {
-      const [config, conversation] = await Promise.all([
-        loadRuntimeConfig(),
-        deps.conversationRepository.getConversation(input.normalizedUrl, input.promptTabId),
-      ]);
-      if (!conversation) {
-        throw new Error('conversation not found');
-      }
-      const targetAssistant = findAssistantAfterUser(conversation, input.messageId);
-      if (!targetAssistant) {
-        throw new Error(`assistant message not found after user message: ${input.messageId}`);
-      }
-      const modelId = resolveTurnModelId(targetAssistant);
-      if (!modelId) {
-        throw new Error(`assistant model not found: ${targetAssistant.id}`);
-      }
-      const model = await requireModel(modelId);
-      const turn = await prepareTurn({
-        config,
-        promptTabId: input.promptTabId,
-        primaryModelId: model.id,
-        history: buildConversationHistoryThroughUser(conversation, input.messageId),
-        pageContent: input.pageContent,
-      });
-
-      await deps.conversationRepository.truncateMessagesAfter({
-        normalizedUrl: input.normalizedUrl,
-        promptTabId: input.promptTabId,
-        messageId: input.messageId,
-        now: now(),
-      });
-      await deps.conversationRepository.appendAssistantMessage({
-        normalizedUrl: input.normalizedUrl,
-        promptTabId: input.promptTabId,
-        messageId: turn.assistantMessageId,
-        initialBranches: turn.initialBranches,
-        selectedBranchId: turn.primaryBranch.branchId,
-        now: now(),
-      });
-      return startTurnSession({
-        normalizedUrl: input.normalizedUrl,
-        promptTabId: input.promptTabId,
-        messageId: turn.assistantMessageId,
-        sessionId: turn.sessionId,
-        initialBranchPlans: turn.initialBranchPlans,
-        streamMessages: turn.streamMessages,
-        requestTimeoutSeconds: turn.requestTimeoutSeconds,
-      });
-    },
+    /** 重试原问题，保留展示文本和编辑时间。 */
+    retryUserMessage: (input: UserTurnInput) => replayUserTurn(input),
 
     /** 重试目标助手分支，裁剪其后的结果并仅重跑该分支。 */
     async retryMessage(input: {
@@ -351,26 +277,21 @@ export const createChatDispatchService = (deps: ChatDispatchServiceDeps) => {
       if (!targetBranch) {
         throw new Error(`assistant branch not found: ${input.branchId}`);
       }
-      const model = await requireModel(targetBranch.modelId);
-      const config = await loadRuntimeConfig();
-      const branch = await prepareSingleBranch({
+      const config = await deps.configRepository.getConfig();
+      const model = requireTurnModel(config, targetBranch.modelId);
+      const branch = prepareSingleBranch({
         config,
         model,
         history: buildConversationHistoryBeforeAssistant(conversation, input.messageId),
         pageContent: input.pageContent,
       });
 
-      await deps.conversationRepository.truncateMessagesAfter({
-        normalizedUrl: input.normalizedUrl,
-        promptTabId: input.promptTabId,
-        messageId: input.messageId,
-        now: now(),
-      });
       await deps.conversationRepository.restartAssistantBranch({
         normalizedUrl: input.normalizedUrl,
         promptTabId: input.promptTabId,
         messageId: input.messageId,
         branchId: input.branchId,
+        truncateFollowing: true,
         now: now(),
       });
       return createStreamSession({
@@ -399,7 +320,7 @@ export const createChatDispatchService = (deps: ChatDispatchServiceDeps) => {
       pageContent: string;
     }): Promise<BranchStreamSession[]> {
       const [config, conversation] = await Promise.all([
-        loadRuntimeConfig(),
+        deps.configRepository.getConfig(),
         deps.conversationRepository.getConversation(input.normalizedUrl, input.promptTabId),
       ]);
       if (!conversation) {
@@ -409,9 +330,9 @@ export const createChatDispatchService = (deps: ChatDispatchServiceDeps) => {
       if (!targetMessage) {
         throw new Error(`assistant message not found: ${input.messageId}`);
       }
-      const model = await requireModel(input.modelId);
+      const model = requireTurnModel(config, input.modelId);
       const branchId = createMessageId();
-      const branch = await prepareSingleBranch({
+      const branch = prepareSingleBranch({
         config,
         model,
         history: buildConversationHistoryBeforeAssistant(conversation, input.messageId),
@@ -440,6 +361,31 @@ export const createChatDispatchService = (deps: ChatDispatchServiceDeps) => {
         }),
       ];
     },
+  };
+  // 先占用再读历史，覆盖异步准备期和全部首轮分支。独立新增分支不改写轮次，可以并行。
+  const activeTurns = new Set<string>();
+  const exclusive = <Input extends Pick<ChatDispatchInput, 'normalizedUrl' | 'promptTabId'>, Session extends StreamSession>(
+    start: (input: Input) => Promise<Session>,
+  ) => async (input: Input): Promise<Session> => {
+    const key = buildConversationKey(input.normalizedUrl, input.promptTabId);
+    if (activeTurns.has(key)) throw new Error(TURN_IN_PROGRESS);
+    activeTurns.add(key);
+    const release = () => activeTurns.delete(key);
+    try {
+      const session = await start(input);
+      void session.done.then(release, release);
+      return session;
+    } catch (error) {
+      release();
+      throw error;
+    }
+  };
+  return {
+    dispatchChat: exclusive(service.dispatchChat),
+    editUserMessage: exclusive(service.editUserMessage),
+    retryUserMessage: exclusive(service.retryUserMessage),
+    retryMessage: exclusive(service.retryMessage),
+    expandBranches: service.expandBranches,
   };
 };
 

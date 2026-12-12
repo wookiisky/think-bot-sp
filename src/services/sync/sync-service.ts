@@ -7,7 +7,7 @@ import {
 } from '../../domain/page/page-schema';
 import type { ExtractionCaches, PageRecord } from '../../domain/page/page-schema';
 import { SYNC_SNAPSHOT_SCHEMA_VERSION } from '../../shared/schema-version';
-import { isSyncConversationVisible, mergePromptTabClearHistory } from '../../domain/sync/sync-record-state';
+import { isSyncConversationVisible, mergePromptTabClearHistory, toPortableSyncSnapshot, type SyncLocalProtection } from '../../domain/sync/sync-record-state';
 import type { SyncSnapshot, SyncTombstone } from '../../domain/sync/sync-snapshot-schema';
 import { createGistSyncProvider } from './gist-sync-provider';
 import { createWebdavSyncProvider } from './webdav-sync-provider';
@@ -42,7 +42,7 @@ type SyncRepository = {
   /** 捕获远端读取前的本地版本。 */
   getRevision(): Promise<number>;
   /** 在存储事务中合并快照，保护网络请求期间的本地变更。 */
-  mergeSnapshot(merge: (local: SyncSnapshot) => SyncSnapshot, sinceRevision: number): Promise<SyncSnapshot>;
+  mergeSnapshot(merge: (local: SyncSnapshot, protection: SyncLocalProtection) => SyncSnapshot, sinceRevision: number): Promise<SyncSnapshot>;
   /** 在同步成功后回写本地状态。 */
   markSyncCompleted(input: { snapshotVersion: number; lastSyncAt: number }): Promise<void>;
 };
@@ -124,14 +124,22 @@ const mergeExtractionCaches = (localPage: PageRecord | null, remotePage: PageRec
 };
 
 /** 合并页面主记录后，按方法时间合并缓存并重建当前正文镜像。 */
-const mergePageRecords = (localPages: PageRecord[], remotePages: PageRecord[]) => {
+const mergePageRecords = (localPages: PageRecord[], remotePages: PageRecord[], protection: SyncLocalProtection) => {
   const localByUrl = new Map(localPages.map((page) => [page.normalizedUrl, page]));
   const remoteByUrl = new Map(remotePages.map((page) => [page.normalizedUrl, page]));
   const keys = new Set([...localByUrl.keys(), ...remoteByUrl.keys()]);
 
-  return Array.from(keys).map((normalizedUrl) => {
+  return Array.from(keys).flatMap((normalizedUrl) => {
     const localPage = localByUrl.get(normalizedUrl) ?? null;
     const remotePage = remoteByUrl.get(normalizedUrl) ?? null;
+    if (protection.pageUrls.has(normalizedUrl)) {
+      // 本地已删则不重新导入。保护页面时仅跳过活动或刚写入标签的远端清空时间。
+      if (!localPage) return [];
+      return {
+        ...localPage,
+        promptTabStates: mergePromptTabClearHistory(localPage, remotePage, protection.conversationIds),
+      };
+    }
     const basePage = localPage && remotePage ? (localPage.updatedAt >= remotePage.updatedAt ? localPage : remotePage) : (localPage ?? remotePage);
     if (!basePage) {
       throw new Error(`page not found during sync merge: ${normalizedUrl}`);
@@ -151,12 +159,15 @@ const mergePageRecords = (localPages: PageRecord[], remotePages: PageRecord[]) =
 const mergeSyncSnapshots = ({
   localSnapshot,
   remoteSnapshot,
+  protection,
   now,
 }: {
   /** 当前本地导出的完整快照。 */
   localSnapshot: SyncSnapshot;
   /** 远端已存在的完整快照。 */
   remoteSnapshot: SyncSnapshot | null;
+  /** 请求期间本地改动或仍在生成的记录。 */
+  protection: SyncLocalProtection;
   /** 当前时间。 */
   now: () => number;
 }): SyncSnapshot => {
@@ -168,9 +179,19 @@ const mergeSyncSnapshots = ({
     };
   }
 
-  const mergedTombstones = mergeTombstones(localSnapshot.tombstones, remoteSnapshot.tombstones);
+  // 本地正在编辑或生成时，仅忽略与本次建页冲突的删除；更早的墓碑仍要阻止其他设备恢复旧会话。
+  const protectedPages = new Map(localSnapshot.pages
+    .filter((page) => protection.pageUrls.has(page.normalizedUrl))
+    .map((page) => [page.normalizedUrl, page.createdAt]));
+  const mergedTombstones = mergeTombstones(
+    localSnapshot.tombstones,
+    remoteSnapshot.tombstones.filter((item) => {
+      const createdAt = protectedPages.get(item.normalizedUrl);
+      return createdAt === undefined || item.deletedAt < createdAt;
+    }),
+  );
   const tombstoneMap = new Map(mergedTombstones.map((item) => [item.normalizedUrl, item.deletedAt]));
-  const mergedPages = mergePageRecords(localSnapshot.pages, remoteSnapshot.pages)
+  const mergedPages = mergePageRecords(localSnapshot.pages, remoteSnapshot.pages, protection)
     .filter((page) => {
       const deletedAt = tombstoneMap.get(page.normalizedUrl);
       return deletedAt == null || page.updatedAt > deletedAt;
@@ -178,10 +199,10 @@ const mergeSyncSnapshots = ({
     .sort((left, right) => left.normalizedUrl.localeCompare(right.normalizedUrl));
   const visiblePages = new Map(mergedPages.map((page) => [page.normalizedUrl, page]));
   const isVisible = (conversation: SyncSnapshot['conversations'][number]) =>
-    isSyncConversationVisible(conversation, visiblePages.get(conversation.normalizedUrl));
+    isSyncConversationVisible(conversation, visiblePages.get(conversation.normalizedUrl), tombstoneMap.get(conversation.normalizedUrl));
   const mergedConversations = mergeRecordsByUpdatedAt(
     localSnapshot.conversations.filter(isVisible),
-    remoteSnapshot.conversations.filter(isVisible),
+    remoteSnapshot.conversations.filter((conversation) => !protection.conversationIds.has(conversation.id) && isVisible(conversation)),
     (conversation) => conversation.id,
   )
     .sort((left, right) => left.id.localeCompare(right.id));
@@ -251,7 +272,9 @@ export const createSyncService = ({
     const provider = resolveProvider(config.sync, t);
     const revision = await syncRepository.getRevision();
     logger.info('sync.started', { provider: config.sync.provider, revision, lastSyncAt: config.sync.lastSyncAt });
-    const remoteSnapshot = await provider.readSnapshot(config.sync);
+    const remote = await provider.readSnapshot(config.sync);
+    // 旧版上传的快照仍可能含有其他设备的 loading。
+    const remoteSnapshot = remote ? toPortableSyncSnapshot(remote) : null;
     logger.info('sync.remote_loaded', {
       provider: config.sync.provider,
       remoteSnapshotVersion: remoteSnapshot?.snapshotVersion ?? null,
@@ -261,7 +284,7 @@ export const createSyncService = ({
       remoteLastSyncAt: remoteSnapshot?.lastSyncAt ?? null,
     });
     const nextSnapshot = await syncRepository.mergeSnapshot(
-      (localSnapshot) => mergeSyncSnapshots({ localSnapshot, remoteSnapshot, now }), revision,
+      (localSnapshot, protection) => mergeSyncSnapshots({ localSnapshot, remoteSnapshot, protection, now }), revision,
     );
     const lastSyncAt = now();
     const finalSnapshot = {
@@ -275,7 +298,7 @@ export const createSyncService = ({
         },
       },
     };
-    const baseResult = await provider.syncNow(config.sync, finalSnapshot);
+    const baseResult = await provider.syncNow(config.sync, toPortableSyncSnapshot(finalSnapshot));
 
     await syncRepository.markSyncCompleted({
       snapshotVersion: finalSnapshot.snapshotVersion,

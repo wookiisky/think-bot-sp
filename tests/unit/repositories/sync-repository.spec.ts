@@ -291,6 +291,20 @@ describe('sync-repository', () => {
     expect((await syncRepository.buildSnapshot()).conversations).toHaveLength(createdAt > 200 ? 1 : 0);
   });
 
+  it.each([199, 200, 201])('同网址重新建页时，导出仍按页面删除时间过滤消息（创建于 %s）', async (createdAt) => {
+    const adapter = createChromeLocalAdapter(createFakeStorageArea());
+    const pageRepository = createPageRepository(adapter);
+    const conversationRepository = createConversationRepository(adapter);
+    const syncRepository = createSyncRepository({ storage: adapter });
+    const url = 'https://example.com/reopened';
+    await syncRepository.appendPageTombstone({ normalizedUrl: url, deletedAt: 200 });
+    await pageRepository.savePage(buildPageRecord({ url, now: 201 }));
+    await conversationRepository.appendUserMessage({ normalizedUrl: url, promptTabId: 'chat', messageId: 'message', content: 'content', images: [], now: createdAt });
+    const snapshot = await syncRepository.buildSnapshot();
+    expect(snapshot.pages).toHaveLength(1);
+    expect(snapshot.conversations).toHaveLength(createdAt > 200 ? 1 : 0);
+  });
+
   it('keeps cleared tab history hidden after cleanup fails and retries cleanup after restart', async () => {
     const storage = createFakeStorageArea();
     const adapter = createChromeLocalAdapter(storage);

@@ -220,7 +220,7 @@ export const createStreamSessionFactory = ({
       abortScope.clear();
       if (!input.primary) {
         try {
-          await deps.conversationRepository.removeBranchLoadingState(input.normalizedUrl, input.promptTabId, input.branchId);
+          await deps.conversationRepository.removeBranchLoadingState(input.normalizedUrl, input.promptTabId, input.branchId, sessionId);
         } catch (error) {
           logger.warn('branch.loading.cleanup_failed', { ...logScope, reason: getErrorMessage(error, 'cleanup failed') });
         }

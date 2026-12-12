@@ -45,6 +45,11 @@ export const createTurnStarter = ({
   /** 流执行器。 */
   createStreamSession: ReturnType<typeof createStreamSessionFactory>;
 }) => {
+  /** 只结束本轮首发分支，保留用户另外新增的独立分支。 */
+  const removeTurnLoading = (input: TurnSessionInput) => deps.conversationRepository.removeLoadingState(
+    input.normalizedUrl, input.promptTabId, input.sessionId, input.initialBranchPlans.map((plan) => plan.branchId),
+  );
+
   /** 消息占位已创建；启动失败时收敛所有分支或按 rollback 语义整轮回滚，不留下无人消费的 loading。 */
   const saveTurnLoading = async (input: TurnSessionInput) => {
     try {
@@ -52,6 +57,7 @@ export const createTurnStarter = ({
         normalizedUrl: input.normalizedUrl,
         promptTabId: input.promptTabId,
         sessionId: input.sessionId,
+        messageId: input.messageId,
         now: now(),
       }));
     } catch (error) {
@@ -92,7 +98,7 @@ export const createTurnStarter = ({
         })));
       }
       try {
-        await deps.conversationRepository.removeLoadingState(input.normalizedUrl, input.promptTabId, input.sessionId);
+        await removeTurnLoading(input);
       } catch {
         // 保留最初的启动错误；此时尚未创建任何网络请求和定时器。
       }
@@ -153,7 +159,7 @@ export const createTurnStarter = ({
           persisted: false,
         });
       try {
-        await deps.conversationRepository.removeLoadingState(input.normalizedUrl, input.promptTabId, input.sessionId);
+        await removeTurnLoading(input);
       } catch (error) {
         logger.warn('chat.loading.cleanup_failed', {
           normalizedUrl: input.normalizedUrl,

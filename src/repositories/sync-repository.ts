@@ -2,7 +2,7 @@ import { createStorageRepository } from './chrome-local-adapter';
 import { applySystemConfigSeeds, createDefaultConfig, extensionConfigSchema } from '../domain/config/config-schema';
 import type { ExtensionConfig } from '../domain/config/config-schema';
 import { createDefaultSyncState, syncSnapshotSchema, syncStateSchema } from '../domain/sync/sync-snapshot-schema';
-import { isSyncConversationVisible } from '../domain/sync/sync-record-state';
+import { isSyncConversationVisible, type SyncLocalProtection } from '../domain/sync/sync-record-state';
 import type { SyncSnapshot, SyncState } from '../domain/sync/sync-snapshot-schema';
 import { hasActiveLoading, loadingStateRecordSchema } from '../domain/loading/loading-state-schema';
 import { pageRecordSchema } from '../domain/page/page-schema';
@@ -54,68 +54,30 @@ export const createSyncRepository = ({
     },
 
     /** 在同一个事务内合并最新本地数据，保护请求期间的写入和活动会话。 */
-    async mergeSnapshot(merge: (local: SyncSnapshot) => SyncSnapshot, sinceRevision: number): Promise<SyncSnapshot> {
+    async mergeSnapshot(merge: (local: SyncSnapshot, protection: SyncLocalProtection) => SyncSnapshot, sinceRevision: number): Promise<SyncSnapshot> {
       const all = await readAll();
       const local = await repository.buildSnapshot(undefined, all);
       const changedKeys = storage.getChangedKeysSince(sinceRevision);
-      const merged = merge(local);
-      const preserveAll = changedKeys.has('*');
-      const protectedPageUrls = new Set<string>();
-      const protectedConversationKeys = new Set<string>();
+      const pageUrls = new Set<string>();
+      const conversationIds = new Set<string>();
       for (const key of changedKeys) {
-        if (key.startsWith(PAGE_STORAGE_PREFIX)) protectedPageUrls.add(key.slice(PAGE_STORAGE_PREFIX.length));
-        if (key.startsWith(CONVERSATION_STORAGE_PREFIX)) protectedConversationKeys.add(key);
+        if (key.startsWith(PAGE_STORAGE_PREFIX)) pageUrls.add(key.slice(PAGE_STORAGE_PREFIX.length));
+        if (key.startsWith(CONVERSATION_STORAGE_PREFIX)) conversationIds.add(key.slice(CONVERSATION_STORAGE_PREFIX.length));
       }
       for (const [key, value] of Object.entries(all)) {
-        if (key.startsWith(LOADING_STORAGE_PREFIX)) {
-          const loading = loadingStateRecordSchema.parse(value);
-          if (hasActiveLoading(loading)) {
-            protectedConversationKeys.add(CONVERSATION_STORAGE_PREFIX + key.slice(LOADING_STORAGE_PREFIX.length));
-            protectedPageUrls.add(loading.normalizedUrl);
-          }
+        if (!key.startsWith(LOADING_STORAGE_PREFIX)) continue;
+        const loading = loadingStateRecordSchema.parse(value);
+        if (hasActiveLoading(loading)) {
+          conversationIds.add(key.slice(LOADING_STORAGE_PREFIX.length));
+          pageUrls.add(loading.normalizedUrl);
         }
       }
-      const localPages = new Map(local.pages.map((page) => [page.normalizedUrl, page]));
-      const localConversations = new Map(local.conversations.map((conversation) => [
-        buildConversationStorageKey(conversation.normalizedUrl, conversation.promptTabId), conversation,
-      ]));
-      const nextPages = new Map(merged.pages.map((page) => [page.normalizedUrl, page]));
-      const nextConversations = new Map(merged.conversations.map((conversation) => [
-        buildConversationStorageKey(conversation.normalizedUrl, conversation.promptTabId), conversation,
-      ]));
-      for (const url of protectedPageUrls) {
-        const current = localPages.get(url);
-        if (current) nextPages.set(url, current);
-        else nextPages.delete(url);
+      // 必须先决定接受哪些删除和清空记录，再筛选会话，否则恢复本地页面时已丢失其他标签。
+      for (const conversation of local.conversations) {
+        if (conversationIds.has(conversation.id)) pageUrls.add(conversation.normalizedUrl);
       }
-      for (const key of protectedConversationKeys) {
-        const current = localConversations.get(key);
-        if (current) {
-          nextConversations.set(key, current);
-          const page = localPages.get(current.normalizedUrl);
-          if (page) {
-            nextPages.set(page.normalizedUrl, page);
-            protectedPageUrls.add(page.normalizedUrl);
-          }
-        } else nextConversations.delete(key);
-      }
-      // 本地写入和活动请求优先；对应页面不能同时保留远端删除标记。
-      const nextTombstones = new Map(merged.tombstones.map((item) => [item.normalizedUrl, item]));
-      const localTombstones = new Map(local.tombstones.map((item) => [item.normalizedUrl, item]));
-      for (const url of protectedPageUrls) {
-        if (!localPages.has(url)) continue;
-        const tombstone = localTombstones.get(url);
-        if (tombstone) nextTombstones.set(url, tombstone);
-        else nextTombstones.delete(url);
-      }
-      const snapshot = syncSnapshotSchema.parse({
-        ...merged,
-        tombstones: preserveAll ? local.tombstones : [...nextTombstones.values()],
-        config: preserveAll || changedKeys.has(CONFIG_STORAGE_KEY) ? local.config : merged.config,
-        pages: preserveAll ? local.pages : [...nextPages.values()],
-        conversations: preserveAll ? local.conversations : [...nextConversations.values()]
-          .filter((conversation) => isSyncConversationVisible(conversation, nextPages.get(conversation.normalizedUrl))),
-      });
+      const snapshot = changedKeys.has('*') ? local : merge(local, { pageUrls, conversationIds });
+      if (changedKeys.has(CONFIG_STORAGE_KEY)) snapshot.config = local.config;
       await repository.applyMergedSnapshot(snapshot, all);
       return { ...snapshot, config: applySystemConfigSeeds(snapshot.config), snapshotVersion: snapshot.snapshotVersion + 1 };
     },
@@ -181,7 +143,9 @@ export const createSyncRepository = ({
         return deletedAt === null || page.updatedAt > deletedAt;
       });
       const visiblePagesByUrl = new Map(visiblePages.map((page) => [page.normalizedUrl, page]));
-      const visibleConversations = conversations.filter((conversation) => isSyncConversationVisible(conversation, visiblePagesByUrl.get(conversation.normalizedUrl)));
+      const visibleConversations = conversations.filter((conversation) => isSyncConversationVisible(
+        conversation, visiblePagesByUrl.get(conversation.normalizedUrl), tombstoneMap.get(conversation.normalizedUrl),
+      ));
 
       return syncSnapshotSchema.parse({
         schemaVersion: syncState.schemaVersion,

@@ -7,11 +7,19 @@ import {
   updatePromptTabState,
 } from '../domain/page/page-schema';
 import type { ExtractionMethod } from '../domain/page/page-schema';
+import { toPageSummary, type PageSummary } from '../domain/page/page-summary';
 import { CONVERSATION_STORAGE_PREFIX, LOADING_STORAGE_PREFIX, PAGE_STORAGE_PREFIX } from '../shared/storage-keys';
 
 const NINETY_DAYS = 90 * 24 * 60 * 60 * 1000;
 
 const getPageKey = (normalizedUrl: string) => `${PAGE_STORAGE_PREFIX}${normalizedUrl}`;
+
+type PageSummarySnapshot = {
+  /** 读取开始时的存储修订号。 */
+  revision: number;
+  /** 按存储 key 保存列表摘要及排序时间。 */
+  summaries: ReadonlyMap<string, PageSummary & { updatedAt: number }>;
+};
 
 const matchesExactConversationKey = (key: string, normalizedUrl: string): boolean => {
   if (!key.startsWith(CONVERSATION_STORAGE_PREFIX)) {
@@ -44,6 +52,7 @@ const matchesExactLoadingKey = (key: string, normalizedUrl: string): boolean => 
 /** 页面仓储，负责页面缓存、统计和级联清理。 */
 export const createPageRepository = (storage: ChromeLocalAdapter) => createStorageRepository(storage, (storage) => {
   const pages = createRecordCache(storage, (value) => pageRecordSchema.parse(value));
+  let pageSummarySnapshot: PageSummarySnapshot | undefined;
   const getAllPages = async () => {
     const all = await storage.getByPrefix(PAGE_STORAGE_PREFIX);
     return Object.entries(all)
@@ -51,7 +60,47 @@ export const createPageRepository = (storage: ChromeLocalAdapter) => createStora
       .map(([, value]) => pageRecordSchema.parse(value));
   };
   /** 按更新时间倒序返回页面列表。 */
-  const sortRecentPages = <T extends { updatedAt: number }>(pages: T[]) => [...pages].sort((left, right) => right.updatedAt - left.updatedAt);
+  const sortRecentPages = <T extends { updatedAt: number }>(pages: Iterable<T>) => [...pages].sort((left, right) => right.updatedAt - left.updatedAt);
+
+  /** 冷启动读取页面记录，后续只批量读取有变化的页面 key。 */
+  const getPageSummaries = async () => {
+    const revision = storage.getRevision();
+    const previous = pageSummarySnapshot;
+    if (previous?.revision === revision) return previous.summaries;
+
+    const changedKeys = new Set<string>();
+    if (previous) {
+      for (const key of storage.getChangedKeysSince(previous.revision)) {
+        if (key.startsWith(PAGE_STORAGE_PREFIX)) changedKeys.add(key);
+      }
+      // 整库清空没有逐个记录删除的 key，但每个旧 key 的修订号都会前进。
+      for (const key of previous.summaries.keys()) {
+        if (storage.getKeyRevision(key) > previous.revision) changedKeys.add(key);
+      }
+      if (changedKeys.size === 0) {
+        pageSummarySnapshot = { revision, summaries: previous.summaries };
+        return previous.summaries;
+      }
+    }
+
+    const values = previous
+      ? await storage.get<Record<string, unknown>>([...changedKeys])
+      : await storage.getByPrefix(PAGE_STORAGE_PREFIX);
+    const summaries = new Map(previous?.summaries);
+    for (const key of changedKeys) {
+      if (values[key] === undefined) summaries.delete(key);
+    }
+    for (const [key, value] of Object.entries(values)) {
+      const page = pageRecordSchema.parse(value);
+      summaries.set(key, { ...toPageSummary(page), updatedAt: page.updatedAt });
+    }
+
+    // 读取期间的写入留给下一次刷新，较早发起的读取也不能覆盖较新快照。
+    if (!pageSummarySnapshot || pageSummarySnapshot.revision <= revision) {
+      pageSummarySnapshot = { revision, summaries };
+    }
+    return summaries;
+  };
 
   return {
     /** 保存页面记录。 */
@@ -80,6 +129,8 @@ export const createPageRepository = (storage: ChromeLocalAdapter) => createStora
       content: string;
       /** 实际使用的提取方法。 */
       extractionMethod: ExtractionMethod;
+      /** 仅创建页面时采用全局默认，重新提取时保留已有页面偏好。 */
+      includePageContentByDefault?: boolean;
     }) {
       if (!input.content.trim()) {
         throw new Error('empty extraction content');
@@ -90,7 +141,7 @@ export const createPageRepository = (storage: ChromeLocalAdapter) => createStora
       const currentPage = currentValue ? pageRecordSchema.parse(currentValue) : null;
       const now = Date.now();
       const nextPage = pageRecordSchema.parse({
-        ...(currentPage ?? buildPageRecord({ url: input.url, now })),
+        ...(currentPage ?? buildPageRecord({ url: input.url, now, includePageContent: input.includePageContentByDefault })),
         title: input.title,
         faviconUrl: input.faviconUrl,
         content: input.content,
@@ -221,9 +272,9 @@ export const createPageRepository = (storage: ChromeLocalAdapter) => createStora
       return getAllPages();
     },
 
-    /** 按最近更新时间返回页面列表。 */
+    /** 按最近更新时间返回页面摘要。 */
     async listRecentPages() {
-      return sortRecentPages(await getAllPages());
+      return sortRecentPages((await getPageSummaries()).values()).map(toPageSummary);
     },
 
     /** 按标题、URL 和提取正文搜索页面。 */

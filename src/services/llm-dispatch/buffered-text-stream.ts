@@ -1,4 +1,7 @@
 const FLUSH_INTERVAL_MS = 50;
+// 写入已占用普通窗口的十分之一时，下一批多合并一个窗口，避免长对话反复搬运历史图片。
+const SLOW_WRITE_MS = FLUSH_INTERVAL_MS / 10;
+const SLOW_FLUSH_INTERVAL_MS = 100;
 const MAX_BUFFER_BYTES = 8192;
 
 interface BufferedTextStreamOptions {
@@ -44,6 +47,7 @@ export const consumeBufferedTextStream = async (
   let writeFailed = false;
   let completed = false;
   let deadline = 0;
+  let intervalMs = FLUSH_INTERVAL_MS;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let timerEvent: Promise<StreamEvent> | undefined;
   let pendingNext: Promise<StreamEvent> | undefined;
@@ -61,7 +65,9 @@ export const consumeBufferedTextStream = async (
     buffer = '';
     bufferBytes = 0;
     try {
+      const startedAt = performance.now();
       await write(text);
+      intervalMs = performance.now() - startedAt >= SLOW_WRITE_MS ? SLOW_FLUSH_INTERVAL_MS : FLUSH_INTERVAL_MS;
     } catch (error) {
       writeFailed = true;
       throw error;
@@ -69,9 +75,9 @@ export const consumeBufferedTextStream = async (
   };
   const startTimer = () => {
     if (timerEvent) return;
-    deadline = Date.now() + FLUSH_INTERVAL_MS;
+    deadline = Date.now() + intervalMs;
     timerEvent = new Promise<StreamEvent>((resolve) => {
-      timer = setTimeout(() => resolve({ type: 'flush' }), FLUSH_INTERVAL_MS);
+      timer = setTimeout(() => resolve({ type: 'flush' }), intervalMs);
     });
   };
 

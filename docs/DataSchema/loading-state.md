@@ -20,18 +20,18 @@
 - `promptTabId`
 - `sessionId`
   - 类型：`string`
-  - 含义：一次发送请求的唯一会话。
+  - 含义：优先指向整轮会话。仅剩独立分支时指向最近启动且仍在运行的分支会话。
 - `promptTabStatus`
   - 类型：`'idle' | 'loading' | 'cancelled' | 'error'`
 - `startedAt`
   - 类型：`number | null`
   - 含义：主请求进入大模型调用的时间戳；用于 side panel 重开后延续主分支 loading 计时。未进入模型调用时为 `null`。
 - `branchStates`
-  - 类型：`Array<{ branchId, status, modelId, startedAt }>`
-  - 含义：分支级 loading、取消、错误恢复状态；`startedAt` 是该分支进入大模型调用的时间戳。
+  - 类型：`Array<{ branchId, status, modelId, startedAt, sessionId?, messageId? }>`
+  - 含义：记录分支状态及模型调用开始时间。新记录还保存分支所属会话和助手消息 ID，兼容缺少这两个字段的旧数据。
 - `resumeTarget`
   - 类型：`{ messageId, branchId? } | null`
-  - 含义：优先恢复的消息或分支锚点；阶段 4 若为空，可回退到当前 `loading` 的助手消息。
+  - 含义：整轮进行时定位该轮助手消息。整轮结束后，若还有独立分支在生成，则定位最近启动的活动分支。旧记录缺少定位信息时回退到加载中的助手消息。
 - `cancelRequested`
   - 类型：`boolean`
 - `updatedAt`

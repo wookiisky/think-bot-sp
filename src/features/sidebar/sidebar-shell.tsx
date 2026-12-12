@@ -226,7 +226,7 @@ export const SidebarShell = ({ api, tabId, pageUrl }: SidebarShellProps) => {
         }
 
         const nextLocaleCode = configResponse.config.basic.language as WorkspaceLocaleCode;
-        const nextMethod = bootstrap.page?.extractionMethod ?? 'readability';
+        const nextMethod = bootstrap.page?.extractionMethod ?? configResponse.config.basic.extractionMethod;
         const nextModels = toModelOptions(getEnabledCompleteModels(configResponse.config));
         const fallbackModelId =
           nextModels.find((model) => model.id === configResponse.config.basic.defaultModelId)?.id ?? nextModels[0]?.id ?? '';
@@ -308,14 +308,19 @@ export const SidebarShell = ({ api, tabId, pageUrl }: SidebarShellProps) => {
   /** 黑名单放行后继续当前页面提取。 */
   const handleConfirmContinue = async () => {
     if (!isCurrentPage()) return;
-    await api.confirmBlacklistContinue({ tabId, pageUrl });
+    try {
+      await api.confirmBlacklistContinue({ tabId, pageUrl });
+    } catch {
+      if (isCurrentPage()) pushToast('error', t('sidebar.notice.confirmContinueFailed'));
+      return;
+    }
     if (!isCurrentPage()) return;
     try {
       await runExtraction(method, 'blacklist_continue');
-      if (!isCurrentPage()) return;
     } catch {
       if (!isCurrentPage()) return;
       setState('error');
+      pushToast('error', t('sidebar.notice.reExtractFailed'));
     }
   };
 
@@ -377,6 +382,7 @@ export const SidebarShell = ({ api, tabId, pageUrl }: SidebarShellProps) => {
       images: [],
       modelId: promptTab.preferredModelId,
       includePageContent: true,
+      pageContentScope: 'request',
       rollbackOnFailure: true,
     });
     if (!isCurrentPage()) return;
@@ -485,7 +491,7 @@ export const SidebarShell = ({ api, tabId, pageUrl }: SidebarShellProps) => {
           'relative box-border shrink-0 border-b border-border',
           display.extractionPanel.isCollapsed ? 'overflow-hidden px-0 py-0' : 'overflow-y-auto px-3 py-1.5',
         )}
-        style={{ height: `${display.extractionPanel.height}px` }}
+        style={{ height: state === 'blocked' ? 'auto' : `${display.extractionPanel.height}px` }}
       >
         {showExtractionStatusBar ? (
           <div
@@ -497,7 +503,7 @@ export const SidebarShell = ({ api, tabId, pageUrl }: SidebarShellProps) => {
             <span>{t('sidebar.state.extracting')}</span>
           </div>
         ) : null}
-        {normalizedExtractionContent ? (
+        {normalizedExtractionContent && state !== 'blocked' ? (
           <pre
             data-testid="sidebar-extraction-content"
             className={cn('m-0 whitespace-pre-wrap break-words text-foreground', display.extractionTextClassName)}
@@ -513,7 +519,7 @@ export const SidebarShell = ({ api, tabId, pageUrl }: SidebarShellProps) => {
             </div>
           </div>
         ) : null}
-        {!normalizedExtractionContent && state === 'blocked' ? (
+        {state === 'blocked' ? (
           <div className="flex h-full items-center justify-center">
             <div className="grid max-w-sm gap-2.5 border border-amber-300/70 bg-amber-500/8 px-3 py-3 text-sm text-amber-900 dark:text-amber-300">
               <div className="flex items-center gap-2">

@@ -46,6 +46,128 @@ const setup = async () => {
 };
 
 describe('sync and local mutations', () => {
+  it('删除后重新访问同一网址，较晚编辑的旧远端会话不能覆盖新会话', async () => {
+    const context = await setup();
+    const target = { normalizedUrl: url, promptTabId: 'chat', images: [] };
+    await context.conversationRepository.appendUserMessage({ ...target, messageId: 'old', content: 'old', now: 110 });
+    const remote = await context.syncRepository.buildSnapshot();
+    remote.conversations[0]!.updatedAt = 500;
+    await context.syncRepository.appendPageTombstone({ normalizedUrl: url, deletedAt: 200 });
+    await context.pageRepository.deletePage(url);
+    await context.pageRepository.savePage(buildPageRecord({ url, now: 300 }));
+    await context.conversationRepository.appendUserMessage({ ...target, messageId: 'new', content: 'new', now: 310 });
+    context.remote.resolve(remote);
+    await context.service.syncNow(context.config);
+    expect((await context.conversationRepository.getConversation(url, 'chat'))?.messages.map((message) => message.id)).toEqual(['new']);
+    expect(context.uploaded()?.conversations[0]?.messages.map((message) => message.id)).toEqual(['new']);
+  });
+
+  it.each(['active', 'edit'] as const)('本地活动或写入优先于冲突的整页删除时，同页其他会话也要保留（%s）', async (operation) => {
+    const context = await setup();
+    for (const promptTabId of ['chat', 'summary']) {
+      await context.conversationRepository.appendUserMessage({ normalizedUrl: url, promptTabId, messageId: 'user', content: 'hello', images: [], now: 120 });
+    }
+    if (operation === 'active') {
+      await context.conversationRepository.saveLoadingState(createLoadingState({ normalizedUrl: url, promptTabId: 'chat', sessionId: 'session', now: 130 }));
+    }
+    const remote = await context.syncRepository.buildSnapshot();
+    remote.pages = [];
+    remote.conversations = [];
+    remote.tombstones = [{ normalizedUrl: url, deletedAt: Date.now() + 100_000 }];
+    const syncing = context.service.syncNow(context.config);
+    await context.requested.promise;
+    if (operation === 'edit') await context.pageRepository.updatePageTitle({ normalizedUrl: url, title: 'local' });
+    context.remote.resolve(remote);
+    await syncing;
+    expect(context.uploaded()?.tombstones).toEqual([]);
+    expect(context.uploaded()?.conversations.map((item) => item.promptTabId).sort()).toEqual(['chat', 'summary']);
+    expect(await context.conversationRepository.getConversation(url, 'summary')).not.toBeNull();
+  });
+
+  it('保护聊天中的标签时，其他标签的清空时间仍然同步，第三台设备不能再带回旧记录', async () => {
+    const first = await setup();
+    const second = await setup();
+    const third = await setup();
+    for (const promptTabId of ['chat', 'summary']) {
+      const message = { normalizedUrl: url, promptTabId, messageId: 'user', content: 'hello', images: [], now: 120 };
+      await first.conversationRepository.appendUserMessage(message);
+      await third.conversationRepository.appendUserMessage(message);
+      await second.pageRepository.setPromptTabState({ normalizedUrl: url, url, promptTabId, lastClearedAt: 200 });
+    }
+    await first.conversationRepository.saveLoadingState(createLoadingState({ normalizedUrl: url, promptTabId: 'chat', sessionId: 'session', now: 130 }));
+    first.remote.resolve(await second.syncRepository.buildSnapshot());
+    await first.service.syncNow(first.config);
+    expect(first.uploaded()?.pages[0]?.promptTabStates).toEqual([expect.objectContaining({ promptTabId: 'summary', lastClearedAt: 200 })]);
+    expect(first.uploaded()?.conversations.map((item) => item.promptTabId)).toEqual(['chat']);
+    third.remote.resolve(first.uploaded()!);
+    await third.service.syncNow(third.config);
+    expect(await third.conversationRepository.getConversation(url, 'summary')).toBeNull();
+  });
+
+  it('新页面正在生成时，仍接受早于本次建页的远端删除记录，防止第三台设备带回旧会话', async () => {
+    const source = await setup();
+    const stale = await setup();
+    const remote = await source.syncRepository.buildSnapshot();
+    remote.pages = [];
+    remote.tombstones = [{ normalizedUrl: url, deletedAt: 200 }];
+    await source.pageRepository.savePage(buildPageRecord({ url, now: 300 }));
+    await source.conversationRepository.appendUserMessage({ normalizedUrl: url, promptTabId: 'chat', messageId: 'user', content: 'new', images: [], now: 310 });
+    await source.conversationRepository.saveLoadingState(createLoadingState({ normalizedUrl: url, promptTabId: 'chat', sessionId: 'session', now: 320 }));
+    source.remote.resolve(remote);
+    await source.service.syncNow(source.config);
+    expect(source.uploaded()?.tombstones).toEqual(remote.tombstones);
+    await stale.conversationRepository.appendUserMessage({ normalizedUrl: url, promptTabId: 'summary', messageId: 'old', content: 'old', images: [], now: 110 });
+    stale.remote.resolve(source.uploaded()!);
+    await stale.service.syncNow(stale.config);
+    expect(await stale.conversationRepository.getConversation(url, 'summary')).toBeNull();
+    expect(await stale.conversationRepository.getConversation(url, 'chat')).not.toBeNull();
+  });
+
+  it.each([true, false])('上传只在副本中结束活动分支，其他设备可读已有内容，原设备可继续写入（主分支活动 %s）', async (primaryActive) => {
+    const source = await setup();
+    const target = { normalizedUrl: url, promptTabId: 'summary', messageId: 'assistant' };
+    await source.pageRepository.setPromptTabState({ normalizedUrl: url, url, promptTabId: 'summary', autoTriggerStatus: 'running' });
+    await source.conversationRepository.appendAssistantMessage({
+      ...target, now: 110, selectedBranchId: 'primary',
+      initialBranches: [
+        { id: 'primary', modelId: 'model', modelLabel: 'Model', isPrimary: true },
+        { id: 'extra', modelId: 'model', modelLabel: 'Model', isPrimary: false },
+      ],
+    });
+    await source.conversationRepository.appendAssistantChunk({ ...target, chunk: '主回答', now: 115 });
+    if (!primaryActive) await source.conversationRepository.finishAssistantMessage({ ...target, now: 118, durationMs: 8 });
+    await source.conversationRepository.appendAssistantBranchChunk({ ...target, branchId: 'extra', chunk: '部分', now: 120 });
+    await source.conversationRepository.upsertBranchLoadingState({
+      ...target, sessionId: 'session', branchId: 'extra', modelId: 'model', status: 'loading', now: 120,
+    });
+    const before = await source.conversationRepository.getConversation(url, 'summary');
+    source.remote.resolve(null);
+    await source.service.syncNow(source.config);
+    expect(source.uploaded()?.conversations[0]).toMatchObject({
+      updatedAt: 120,
+      lastAssistantState: { status: primaryActive ? 'cancelled' : 'done', summary: '主回答' },
+      messages: [{
+        status: primaryActive ? 'cancelled' : 'done',
+        branches: [{ status: primaryActive ? 'cancelled' : 'done' }, { status: 'cancelled', content: '部分' }],
+      }],
+    });
+    expect(source.uploaded()?.pages[0]?.promptTabStates[0]?.autoTriggerStatus).toBe('idle');
+    expect((await source.pageRepository.getPage(url))?.promptTabStates[0]?.autoTriggerStatus).toBe('running');
+    expect(await source.conversationRepository.getConversation(url, 'summary')).toEqual(before);
+    await source.conversationRepository.appendAssistantBranchChunk({ ...target, branchId: 'extra', chunk: '继续', now: 130 });
+
+    // 旧版设备可能已上传 loading，也要在导入时消除没有任务的加载状态。
+    const peer = await setup();
+    const legacy = source.uploaded()!;
+    legacy.conversations = [before!];
+    peer.remote.resolve(legacy);
+    await peer.service.syncNow(peer.config);
+    expect(await peer.conversationRepository.getConversation(url, 'summary')).toMatchObject({
+      messages: [{ branches: [{ status: primaryActive ? 'cancelled' : 'done' }, { status: 'cancelled', content: '部分' }] }],
+    });
+    expect(await peer.conversationRepository.getLoadingState(url, 'summary')).toBeNull();
+  });
+
   it('keeps a page created while the first remote request is pending', async () => {
     const context = await setup();
     const syncing = context.service.syncNow(context.config);

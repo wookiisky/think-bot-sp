@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_LLM_REQUEST_TIMEOUT_SECONDS } from '../../domain/config/config-schema';
+import { TURN_IN_PROGRESS } from '../../domain/conversation/conversation-state';
 import type { SidebarConversationRecord, SidebarLoadingStateRecord } from '../../services/runtime-messaging/sidebar-contract';
 import { sidebarPortEventSchema } from '../../services/runtime-messaging/sidebar-contract';
 import { createLogger } from '../../services/logger/logger';
@@ -85,8 +86,12 @@ export const useWorkspaceController = ({ pageKey, transport, t, onToast, initial
   const [promptTabs, setPromptTabs] = useState(initialPromptTabs);
   const [activePromptTabId, setActivePromptTabId] = useState(CHAT_PROMPT_TAB_ID);
   const [messageMap, setMessageMap] = useState<Record<string, ChatMessageState[]>>({});
-  const [restoreMessageIds, setRestoreMessageIds] = useState<Record<string, string | null>>({});
-  const [activeSessionIds, setActiveSessionIds] = useState<Record<string, string | null>>({});
+  const [{ activeSessionIds, restoreMessageIds }, setSessions] = useState<{
+    /** 会话与恢复目标必须一起更新，避免迟到的终态清除新会话的目标。 */
+    activeSessionIds: Record<string, string | null>;
+    /** 每个标签重开后定位的助手消息。 */
+    restoreMessageIds: Record<string, string | null>;
+  }>({ activeSessionIds: {}, restoreMessageIds: {} });
   const [composerMap, setComposerMap] = useState<Record<string, ComposerState>>(() => buildComposerStateMap(initialPromptTabs));
   const [editingMap, setEditingMap] = useState<Record<string, EditingState | null>>({});
   const [models, setModels] = useState<ModelOption[]>([]);
@@ -104,8 +109,10 @@ export const useWorkspaceController = ({ pageKey, transport, t, onToast, initial
     setPromptTabs(tabs);
     setModels(snapshot.models);
     setMessageMap(buildMessageStateMap(tabs, snapshot.conversations, snapshot.loadingStates));
-    setRestoreMessageIds(buildRestoreMessageIdMap({ promptTabs: tabs, conversations: snapshot.conversations, loadingStates: snapshot.loadingStates }));
-    setActiveSessionIds(buildActiveSessionIdMap(tabs, snapshot.loadingStates));
+    setSessions({
+      activeSessionIds: buildActiveSessionIdMap(tabs, snapshot.loadingStates),
+      restoreMessageIds: buildRestoreMessageIdMap(snapshot),
+    });
     setComposerMap(buildComposerStateMap(tabs));
     setEditingMap(Object.fromEntries(tabs.map((tab) => [tab.id, null])));
     setActivePromptTabId(tabs.some((tab) => tab.id === snapshot.activePromptTabId) ? snapshot.activePromptTabId : tabs[0]?.id ?? CHAT_PROMPT_TAB_ID);
@@ -119,8 +126,7 @@ export const useWorkspaceController = ({ pageKey, transport, t, onToast, initial
   const clearPageMessages = () => {
     if (!isCurrentScope()) return;
     setMessageMap({});
-    setRestoreMessageIds({});
-    setActiveSessionIds({});
+    setSessions({ activeSessionIds: {}, restoreMessageIds: {} });
     setEditingMap({});
     setPromptTabs((current) => current.map((tab) => ({ ...tab, promptTabState: null })));
   };
@@ -132,8 +138,7 @@ export const useWorkspaceController = ({ pageKey, transport, t, onToast, initial
     setRestoredScope(null);
     setPromptTabs([]);
     setMessageMap({});
-    setRestoreMessageIds({});
-    setActiveSessionIds({});
+    setSessions({ activeSessionIds: {}, restoreMessageIds: {} });
     setComposerMap({});
     setEditingMap({});
   };
@@ -147,11 +152,17 @@ export const useWorkspaceController = ({ pageKey, transport, t, onToast, initial
     });
   };
 
-  /** 修改单个标签草稿，不影响其他标签。 */
-  const setPromptTabComposer = (promptTabId: string, patch: Partial<ComposerState>) => {
-    setComposerMap((current) => ({ ...current, [promptTabId]: {
-      text: '', images: [], selectedModelId: models[0]?.id ?? '', ...current[promptTabId], ...patch,
-    } }));
+  /** 更新当前页面的单个标签草稿；异步追加以最新草稿为准。 */
+  const setPromptTabComposer = (
+    promptTabId: string,
+    patch: Partial<ComposerState> | ((composer: ComposerState) => Partial<ComposerState>),
+  ) => {
+    if (!isCurrentPage()) return;
+    setComposerMap((current) => {
+      const composer = current[promptTabId] ?? { text: '', images: [], selectedModelId: models[0]?.id ?? '' };
+      const changes = typeof patch === 'function' ? patch(composer) : patch;
+      return { ...current, [promptTabId]: { ...composer, ...changes } };
+    });
   };
 
   /** 更新当前标签的消息编辑态。 */
@@ -164,10 +175,17 @@ export const useWorkspaceController = ({ pageKey, transport, t, onToast, initial
   /** 终态会话不允许较晚的命令响应重新打开 loading。 */
   const hasTerminalSession = (sessionId: string) => terminalSessionIds.has(sessionId);
 
-  /** 同时更新标签的活跃会话与恢复目标；命令响应、失败与清空都走这里。 */
-  const markSession = (promptTabId: string, session: { sessionId: string | null; messageId: string | null }) => {
-    setActiveSessionIds((current) => (current[promptTabId] === session.sessionId ? current : { ...current, [promptTabId]: session.sessionId }));
-    setRestoreMessageIds((current) => (current[promptTabId] === session.messageId ? current : { ...current, [promptTabId]: session.messageId }));
+  /** 只有当前活跃会话自身的终态可以将其清空，独立的其他分支不受影响。 */
+  const markSession = (promptTabId: string, session: { sessionId: string | null; messageId: string | null }, expectedSessionId?: string) => {
+    setSessions((current) => {
+      const active = current.activeSessionIds[promptTabId];
+      if (expectedSessionId && active !== expectedSessionId) return current;
+      if (active === session.sessionId && current.restoreMessageIds[promptTabId] === session.messageId) return current;
+      return {
+        activeSessionIds: { ...current.activeSessionIds, [promptTabId]: session.sessionId },
+        restoreMessageIds: { ...current.restoreMessageIds, [promptTabId]: session.messageId },
+      };
+    });
   };
 
   /** 命令响应若晚于该会话的终态事件到达，不能把它重新打开为 loading。 */
@@ -195,6 +213,8 @@ export const useWorkspaceController = ({ pageKey, transport, t, onToast, initial
       if (!parsed.success) return;
       const payload = parsed.data;
       if (!('promptTabId' in payload) || (transport.normalizedUrl && payload.normalizedUrl !== transport.normalizedUrl)) return;
+      // 重连读取快照时流可能已结束，不能用迟到的恢复事件重新打开已结束的会话。
+      if (payload.type === 'RESTORE_LOADING' && terminalSessionIds.has(payload.sessionId)) return;
       const promptTabId = payload.promptTabId;
       const retryEvent = 'branchId' in payload && 'sessionId' in payload && pendingAssistantRetries.has(payload.branchId) ? payload : null;
       const isFirstRetryEvent = retryEvent !== null && !streamedSessionIds.has(retryEvent.sessionId);
@@ -202,11 +222,10 @@ export const useWorkspaceController = ({ pageKey, transport, t, onToast, initial
       const sessionUpdate = getWorkspaceSessionUpdate(payload);
       if (sessionUpdate?.terminalSessionId) terminalSessionIds.add(sessionUpdate.terminalSessionId);
       if (sessionUpdate?.startedSessionId) terminalSessionIds.delete(sessionUpdate.startedSessionId);
-      if (sessionUpdate && 'activeSessionId' in sessionUpdate) {
-        setActiveSessionIds((current) => current[promptTabId] === sessionUpdate.activeSessionId ? current : { ...current, [promptTabId]: sessionUpdate.activeSessionId ?? null });
-      }
-      if (sessionUpdate && 'restoreMessageId' in sessionUpdate) {
-        setRestoreMessageIds((current) => current[promptTabId] === sessionUpdate.restoreMessageId ? current : { ...current, [promptTabId]: sessionUpdate.restoreMessageId ?? null });
+      if (sessionUpdate?.activeSessionId !== undefined) {
+        markSession(promptTabId, {
+          sessionId: sessionUpdate.activeSessionId, messageId: sessionUpdate.restoreMessageId ?? null,
+        }, sessionUpdate.terminalSessionId);
       }
       const translate = feedbackRef.current.t;
       setPromptTabMessages(promptTabId, (current) => reduceWorkspaceEvent(
@@ -231,7 +250,7 @@ export const useWorkspaceController = ({ pageKey, transport, t, onToast, initial
     input: WorkspaceSendInput,
   ) => {
     if (!transport || !isCurrentPage()) return;
-    const optimisticUserMessageId = `local-user:${promptTabId}:${Date.now()}`;
+    const optimisticUserMessageId = `local-user:${crypto.randomUUID()}`;
     const optimisticDisplayContent = input.displayText ?? toOptimisticUserContent(input.text, input.images);
     setPromptTabMessages(promptTabId, (current) => [
       ...current,
@@ -253,7 +272,7 @@ export const useWorkspaceController = ({ pageKey, transport, t, onToast, initial
       if (!isCurrentPage()) return;
       const sessionAlreadyTerminal = hasTerminalSession(response.payload.sessionId);
       if (!sessionAlreadyTerminal) markSession(promptTabId, response.payload);
-      setIncludePageContent(input.includePageContent);
+      if (input.pageContentScope !== 'request') setIncludePageContent(input.includePageContent);
       setPromptTabMessages(promptTabId, (current) => {
         const persistedUserMessageId = response.payload.userMessageId;
         const messagesWithPersistedUserId =
@@ -298,9 +317,13 @@ export const useWorkspaceController = ({ pageKey, transport, t, onToast, initial
     } catch (error) {
       if (!isCurrentPage()) return;
       const errorMessage = getReplyErrorMessage(error, t('workspace.notice.sendFailed'));
+      if (errorMessage === TURN_IN_PROGRESS) {
+        setPromptTabMessages(promptTabId, (current) => current.filter((message) => message.id !== optimisticUserMessageId));
+        pushToast('error', t('workspace.notice.turnInProgress'));
+        return;
+      }
       const assistantMessageId = `local-assistant:${promptTabId}:${Date.now()}`;
       const branchId = `${assistantMessageId}:primary`;
-      markSession(promptTabId, { sessionId: null, messageId: null });
       setPromptTabMessages(promptTabId, (current) => [
         ...current,
         {

@@ -2,6 +2,9 @@ import { z } from 'zod';
 
 import { buildConversationKey, conversationRecordSchema } from './conversation-schema';
 
+/** 同一会话已有请求正在写入本轮消息，工作台据此撤回重复发送的临时消息。 */
+export const TURN_IN_PROGRESS = 'TURN_IN_PROGRESS';
+
 export type ConversationRecord = z.infer<typeof conversationRecordSchema>;
 export type ConversationMessageRecord = ConversationRecord['messages'][number];
 export type AssistantMessageRecord = ConversationMessageRecord & { role: 'assistant' };

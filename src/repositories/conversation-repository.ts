@@ -62,6 +62,23 @@ export const createConversationRepository = (storage: ChromeLocalAdapter) => cre
   /** 按 key 读取单个 loading。 */
   const readLoadingState = (normalizedUrl: string, promptTabId: string): Promise<LoadingStateRecord | null> =>
     loadingStates.read(getLoadingKey(normalizedUrl, promptTabId));
+  /** 整轮与单分支共用一条记录，主请求结束后改由最后一个活动分支提供恢复位置。 */
+  const saveRemainingLoading = async (current: LoadingStateRecord, finishedIds: readonly string[], turnFinished: boolean) => {
+    const branchStates = current.branchStates.filter((item) => item.status === 'loading' && !finishedIds.includes(item.branchId));
+    const last = branchStates.at(-1);
+    if (!turnFinished && current.promptTabStatus === 'loading') {
+      await loadingStates.write(current.id, { ...current, branchStates, updatedAt: Date.now() });
+    } else if (last) {
+      await loadingStates.write(current.id, {
+        ...current, branchStates, sessionId: last.sessionId ?? current.sessionId,
+        promptTabStatus: 'idle', startedAt: null, cancelRequested: false,
+        resumeTarget: last.messageId ? { messageId: last.messageId, branchId: last.branchId } : null,
+        updatedAt: Date.now(),
+      });
+    } else {
+      await storage.remove(current.id);
+    }
+  };
   /** 保存单个 conversation。 */
   const persistConversation = (conversation: ConversationRecord) =>
     conversations.write(getConversationKey(conversation.normalizedUrl, conversation.promptTabId), conversation);
@@ -111,7 +128,7 @@ export const createConversationRepository = (storage: ChromeLocalAdapter) => cre
       return requireAssistantMessage(conversation, messageId);
     },
 
-    /** 编辑用户消息，并裁剪该消息之后的全部结果后插入新的助手占位。 */
+    /** 编辑或重试用户消息，裁剪后续结果与创建新占位只提交一次。 */
     async editUserMessage({
       normalizedUrl,
       promptTabId,
@@ -128,8 +145,8 @@ export const createConversationRepository = (storage: ChromeLocalAdapter) => cre
       promptTabId: string;
       /** 目标用户消息 id。 */
       messageId: string;
-      /** 编辑后的用户文本。 */
-      content: string;
+      /** 编辑后的用户文本；仅重试时省略，保留内容、展示文本和编辑时间。 */
+      content?: string;
       /** 新助手消息 id。 */
       newAssistantMessageId: string;
       /** 新助手消息的初始分支。 */
@@ -140,21 +157,13 @@ export const createConversationRepository = (storage: ChromeLocalAdapter) => cre
       now: number;
     }) {
       const conversation = await getOrCreateConversation(normalizedUrl, promptTabId, now);
-      requireUserMessage(conversation, messageId);
-      const targetIndex = conversation.messages.findIndex((message) => message.id === messageId);
-      const preservedMessages = conversation.messages.slice(0, targetIndex + 1).map((message) =>
-        message.id === messageId
-          ? (() => {
-              const { displayContent: _displayContent, ...nextMessage } = message;
-              return {
-                ...nextMessage,
-                content,
-                editedAt: now,
-                updatedAt: now,
-              };
-            })()
-          : message,
-      );
+      const user = requireUserMessage(conversation, messageId);
+      const targetIndex = conversation.messages.indexOf(user);
+      const preservedMessages = conversation.messages.slice(0, targetIndex + 1);
+      if (content !== undefined) {
+        const { displayContent: _displayContent, ...original } = user;
+        preservedMessages[targetIndex] = { ...original, content, editedAt: now, updatedAt: now };
+      }
       const nextMessages = [
         ...preservedMessages,
         createLoadingAssistantMessage({
@@ -241,7 +250,14 @@ export const createConversationRepository = (storage: ChromeLocalAdapter) => cre
     /** 保存 loading 状态。 */
     async saveLoadingState(value: unknown) {
       const next = loadingStateRecordSchema.parse(value);
-      return loadingStates.write(getLoadingKey(next.normalizedUrl, next.promptTabId), next);
+      // 新一轮可能在旧消息的独立分支仍生成时启动，不能覆盖这些分支。
+      if (next.promptTabStatus === 'loading' && !next.branchStates.length) {
+        const current = await readLoadingState(next.normalizedUrl, next.promptTabId);
+        if (current?.promptTabStatus === 'idle') {
+          next.branchStates = current.branchStates.filter((branch) => branch.status === 'loading');
+        }
+      }
+      return loadingStates.write(next.id, next);
     },
 
     /** 读取单个 loading 状态。 */
@@ -249,13 +265,14 @@ export const createConversationRepository = (storage: ChromeLocalAdapter) => cre
       return readLoadingState(normalizedUrl, promptTabId);
     },
 
-    /** 仅清理所属会话的 loading；省略会话 id 时用于显式清理整个标签。 */
-    async removeLoadingState(normalizedUrl: string, promptTabId: string, expectedSessionId?: string) {
+    /** 整轮结束传首发分支 id；显式清理和孤儿恢复才删除整个标签的记录。 */
+    async removeLoadingState(normalizedUrl: string, promptTabId: string, expectedSessionId?: string, turnBranchIds?: readonly string[]) {
       const current = await readLoadingState(normalizedUrl, promptTabId);
       if (!current || (expectedSessionId !== undefined && current.sessionId !== expectedSessionId)) {
         return;
       }
-      await storage.remove(getLoadingKey(normalizedUrl, promptTabId));
+      if (turnBranchIds) return saveRemainingLoading(current, turnBranchIds, true);
+      await storage.remove(current.id);
     },
 
     /** 标记主请求的大模型调用开始时间。 */
@@ -319,7 +336,7 @@ export const createConversationRepository = (storage: ChromeLocalAdapter) => cre
       return persistConversationOrRemove(nextConversation);
     },
 
-    /** 追加用户消息。 */
+    /** 发送整轮时一起写入用户消息和助手占位，避免保存失败后残留半轮。 */
     async appendUserMessage({
       normalizedUrl,
       promptTabId,
@@ -327,6 +344,7 @@ export const createConversationRepository = (storage: ChromeLocalAdapter) => cre
       content,
       displayContent,
       images,
+      assistant,
       now,
     }: {
       /** 归一化页面 URL。 */
@@ -341,33 +359,33 @@ export const createConversationRepository = (storage: ChromeLocalAdapter) => cre
       displayContent?: string;
       /** 用户附带图片。 */
       images: string[];
+      /** 发送整轮时同步创建的助手占位。 */
+      assistant?: Pick<Parameters<typeof createLoadingAssistantMessage>[0], 'messageId' | 'branches' | 'selectedBranchId'>;
       /** 当前时间。 */
       now: number;
     }) {
       const conversation = await getOrCreateConversation(normalizedUrl, promptTabId, now);
-      const next = conversationRecordSchema.parse({
-        ...conversation,
-        messages: [
-          ...conversation.messages,
-          {
-            id: messageId,
-            role: 'user',
-            content,
-            ...toDisplayContentPatch(content, displayContent),
-            images,
-            status: 'done',
-            modelId: null,
-            branches: [],
-            retryFromMessageId: null,
-            editedAt: null,
-            errorMessage: null,
-            createdAt: now,
-            updatedAt: now,
-          },
-        ],
+      const messages = [...conversation.messages];
+      messages.push({
+        id: messageId,
+        role: 'user',
+        content,
+        ...toDisplayContentPatch(content, displayContent),
+        images,
+        status: 'done',
+        modelId: null,
+        branches: [],
+        selectedBranchId: null,
+        retryFromMessageId: null,
+        editedAt: null,
+        errorMessage: null,
+        createdAt: now,
         updatedAt: now,
       });
-      return persistConversation(next);
+      if (assistant) {
+        messages.push(createLoadingAssistantMessage({ ...assistant, retryFromMessageId: null, now }));
+      }
+      return persistConversation(withConversationMessages(conversation, messages, now));
     },
 
     /** 追加助手占位消息。 */
@@ -623,6 +641,7 @@ export const createConversationRepository = (storage: ChromeLocalAdapter) => cre
       promptTabId,
       messageId,
       branchId,
+      truncateFollowing = false,
       now,
     }: {
       /** 归一化页面 URL。 */
@@ -633,11 +652,16 @@ export const createConversationRepository = (storage: ChromeLocalAdapter) => cre
       messageId: string;
       /** 分支 id。 */
       branchId: string;
+      /** 重试历史分支时，连同后续轮次一起替换，避免先裁剪再写入失败。 */
+      truncateFollowing?: boolean;
       /** 当前时间。 */
       now: number;
     }) {
       const conversation = await getOrCreateConversation(normalizedUrl, promptTabId, now);
-      return persistConversation(transitionAssistantBranch(conversation, messageId, branchId, { type: 'restart' }, now));
+      const retained = truncateFollowing
+        ? { ...conversation, messages: conversation.messages.slice(0, conversation.messages.findIndex((item) => item.id === messageId) + 1) }
+        : conversation;
+      return persistConversation(transitionAssistantBranch(retained, messageId, branchId, { type: 'restart' }, now));
     },
 
     /** 更新当前轮的主分支选择。 */
@@ -696,58 +720,38 @@ export const createConversationRepository = (storage: ChromeLocalAdapter) => cre
     }) {
       const current = await readLoadingState(normalizedUrl, promptTabId);
       const currentBranch = current?.branchStates.find((item) => item.branchId === branchId) ?? null;
+      const hasTurn = current?.promptTabStatus === 'loading';
       const next = loadingStateRecordSchema.parse({
         id: getLoadingKey(normalizedUrl, promptTabId),
         normalizedUrl,
         promptTabId,
-	          sessionId: current?.sessionId ?? sessionId,
-	          promptTabStatus: current?.promptTabStatus ?? 'idle',
-	          startedAt: current?.startedAt ?? null,
-	          branchStates: [
+        sessionId: hasTurn ? current.sessionId : sessionId,
+        promptTabStatus: hasTurn ? 'loading' : 'idle',
+        startedAt: hasTurn ? current.startedAt : null,
+        branchStates: [
           ...(current?.branchStates.filter((item) => item.branchId !== branchId) ?? []),
           {
             branchId,
+            sessionId,
+            messageId,
             status,
             modelId,
             startedAt: startedAt ?? currentBranch?.startedAt ?? null,
           },
         ],
-        resumeTarget: {
-          messageId,
-          branchId,
-        },
+        resumeTarget: hasTurn ? current.resumeTarget : { messageId, branchId },
         cancelRequested: current?.cancelRequested ?? false,
         updatedAt: now,
       });
-      await storage.set({ [getLoadingKey(normalizedUrl, promptTabId)]: next });
-      return next;
+      return loadingStates.write(next.id, next);
     },
 
     /** 删除单个分支 loading。 */
-    async removeBranchLoadingState(normalizedUrl: string, promptTabId: string, branchId: string) {
+    async removeBranchLoadingState(normalizedUrl: string, promptTabId: string, branchId: string, expectedSessionId?: string) {
       const current = await readLoadingState(normalizedUrl, promptTabId);
-      if (!current) {
-        return;
-      }
-
-      const nextBranchStates = current.branchStates.filter((item) => item.branchId !== branchId);
-      if (nextBranchStates.length === 0 && current.promptTabStatus !== 'loading') {
-        await storage.remove(getLoadingKey(normalizedUrl, promptTabId));
-        return;
-      }
-
-      const next = loadingStateRecordSchema.parse({
-        ...current,
-        branchStates: nextBranchStates,
-        resumeTarget:
-          current.resumeTarget?.branchId === branchId
-            ? current.promptTabStatus === 'loading'
-              ? { messageId: current.resumeTarget.messageId }
-              : null
-            : current.resumeTarget,
-        updatedAt: Date.now(),
-      });
-      await storage.set({ [getLoadingKey(normalizedUrl, promptTabId)]: next });
+      const branch = current?.branchStates.find((item) => item.branchId === branchId);
+      if (!current || !branch || (expectedSessionId && branch.sessionId && branch.sessionId !== expectedSessionId)) return;
+      await saveRemainingLoading(current, [branchId], false);
     },
 
     /** 按页面列出 conversation。 */

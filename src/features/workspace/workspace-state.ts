@@ -188,21 +188,15 @@ export const appendAssistantBranches = (
     const nextBranches = [...message.branches];
     for (const branch of branches) {
       const currentIndex = nextBranches.findIndex((item) => item.id === branch.id);
-      const nextBranch: BranchMessageState = {
-        id: branch.id,
-        modelId: branch.modelId,
-        modelLabel: branch.modelLabel,
-        isPrimary: currentIndex >= 0 ? nextBranches[currentIndex]?.isPrimary ?? false : branch.isPrimary ?? false,
-        content: currentIndex >= 0 ? nextBranches[currentIndex]?.content ?? '' : '',
-        status: 'loading',
-        errorMessage: null,
-        durationMs: null,
-        startedAt: currentIndex >= 0 ? nextBranches[currentIndex]?.startedAt ?? null : null,
-      };
-      if (currentIndex >= 0) {
-        nextBranches[currentIndex] = nextBranch;
+      const current = nextBranches[currentIndex];
+      if (current) {
+        // 命令响应可能晚于流的终态，只补齐身份，保留已显示的内容、状态和耗时。
+        nextBranches[currentIndex] = { ...current, ...branch };
       } else {
-        nextBranches.push(nextBranch);
+        nextBranches.push({
+          ...branch, isPrimary: branch.isPrimary ?? false, content: '', status: 'loading',
+          errorMessage: null, durationMs: null, startedAt: null,
+        });
       }
     }
 

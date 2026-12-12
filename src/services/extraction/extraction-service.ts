@@ -12,6 +12,8 @@ type ExtractionInput = {
   pageUrl: string;
   /** 当前提取方法。 */
   method: ExtractionMethod;
+  /** 首次提取时采用的页面正文开关。 */
+  includePageContentByDefault: boolean;
   /** Jina 可选 API Key。 */
   jinaApiKey: string;
   /** Jina 响应模板。 */
@@ -46,7 +48,10 @@ type ExtractionDependencies = {
   };
   /** 页面仓储。 */
   pageRepository: {
-    saveExtractionResult: (...args: [SavedExtractionResult]) => Promise<SavedExtractionResult>;
+    saveExtractionResult: (input: SavedExtractionResult & {
+      /** 仓储仅在创建页面时应用默认值。 */
+      includePageContentByDefault: boolean;
+    }) => Promise<SavedExtractionResult>;
   };
 };
 
@@ -59,6 +64,12 @@ export const createExtractionService = (dependencies: ExtractionDependencies) =>
     async extractPage(input: ExtractionInput): Promise<SavedExtractionResult> {
       const pageSource = await contentSource.collect({ tabId: input.tabId, method: input.method });
       const normalizedUrl = normalizePageUrl(pageSource.url);
+      const page = {
+        normalizedUrl,
+        url: pageSource.url,
+        faviconUrl: pageSource.faviconUrl,
+        includePageContentByDefault: input.includePageContentByDefault,
+      };
 
       logger.info('extraction.started', {
         browserTabId: input.tabId,
@@ -80,10 +91,8 @@ export const createExtractionService = (dependencies: ExtractionDependencies) =>
         }
 
         return pageRepository.saveExtractionResult({
-          normalizedUrl,
-          url: pageSource.url,
+          ...page,
           title: parsed.title.trim() || pageSource.title,
-          faviconUrl: pageSource.faviconUrl,
           content: parsed.content,
           extractionMethod: 'readability',
         });
@@ -99,10 +108,8 @@ export const createExtractionService = (dependencies: ExtractionDependencies) =>
         responseTemplate: input.jinaResponseTemplate,
       });
       return pageRepository.saveExtractionResult({
-        normalizedUrl,
-        url: pageSource.url,
+        ...page,
         title: pageSource.title,
-        faviconUrl: pageSource.faviconUrl,
         content,
         extractionMethod: 'jina',
       });

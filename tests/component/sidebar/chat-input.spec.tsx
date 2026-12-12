@@ -37,7 +37,7 @@ describe('ChatInput', () => {
     onIncludePageContentChange: vi.fn(), onSend: vi.fn(), onClear: vi.fn(), onExport: vi.fn(),
   });
 
-  it('读取图片后复位文件控件，允许再次选择同一文件', async () => {
+  it('选择图片后复位文件控件，允许再次选择同一文件', async () => {
     const props = uploadProps();
     const user = userEvent.setup();
     render(<ChatInput {...props} />);
@@ -49,7 +49,8 @@ describe('ChatInput', () => {
     await waitFor(() => expect(input.value).toBe(''));
     await user.upload(input, file);
     await waitFor(() => expect(props.onImagesChange).toHaveBeenCalledTimes(2));
-    expect(props.onImagesChange).toHaveBeenLastCalledWith([expect.stringMatching(/^data:image\/png;base64,/)]);
+    const updateImages = props.onImagesChange.mock.lastCall?.[0];
+    expect(updateImages?.([])).toEqual([expect.stringMatching(/^data:image\/png;base64,/)]);
   });
 
   it.each(['error', 'abort'])('读取失败时保留已有图片、显示错误并允许重新上传：%s', async (eventType) => {
@@ -271,7 +272,8 @@ describe('ChatInput', () => {
     expect(onImagesChange).not.toHaveBeenCalled();
     await user.click(within(screen.getByTestId('remove-image-confirm-1')).getByRole('button', { name: '移除图片' }));
 
-    expect(onImagesChange).toHaveBeenCalledWith(['data:image/png;base64,bbb']);
+    const updateImages = onImagesChange.mock.lastCall?.[0];
+    expect(updateImages?.(['data:image/png;base64,aaa', 'data:image/png;base64,bbb'])).toEqual(['data:image/png;base64,bbb']);
   });
 
   it('支持拖拽调整输入区高度', () => {

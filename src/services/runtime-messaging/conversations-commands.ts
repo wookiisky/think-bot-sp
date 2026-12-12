@@ -17,7 +17,7 @@ type ConversationsHandlerContext = {
 };
 
 type PageRepository = {
-  /** 按最近更新时间返回页面。 */
+  /** 按最近更新时间返回页面摘要。 */
   listRecentPages(): Promise<PageSummary[]>;
   /** 按标题、URL 和提取正文搜索页面。 */
   searchPages(query: string): Promise<PageSummary[]>;
@@ -116,7 +116,7 @@ export const createConversationsCommandHandler = ({
         listPagesCommandSchema.parse(input);
         return {
           type: 'LIST_PAGES_SUCCESS' as const,
-          pages: (await pageRepository.listRecentPages()).map(toPageSummary),
+          pages: await pageRepository.listRecentPages(),
         };
       case 'SEARCH_PAGES': {
         const command = searchPagesCommandSchema.parse(input);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyLoadingStateToMessages, findBranchPreviewDetail, pickInitialPromptTabId, upsertAssistantFailure, type ChatMessageState, type PromptTabDefinition } from '../../../src/features/workspace/workspace-state';
+import { appendAssistantBranches, applyLoadingStateToMessages, findBranchPreviewDetail, pickInitialPromptTabId, upsertAssistantFailure, type ChatMessageState, type PromptTabDefinition } from '../../../src/features/workspace/workspace-state';
 import { createLoadingState } from '../../../src/domain/loading/loading-state-schema';
 
 const createAssistantMessage = (status: ChatMessageState['status'], branchStatus: ChatMessageState['branches'][number]['status']): ChatMessageState => ({
@@ -26,6 +26,16 @@ const createAssistantMessage = (status: ChatMessageState['status'], branchStatus
 });
 
 describe('workspace-state', () => {
+  it.each(['done', 'error', 'cancelled'] as const)('新增分支响应晚于 %s 事件时只更新模型信息', (status) => {
+    const message = createAssistantMessage('done', 'done');
+    const extra = {
+      ...message.branches[0]!, id: 'extra', isPrimary: false, status, errorMessage: status === 'error' ? '服务不可用' : null,
+    };
+    message.branches.push(extra);
+    const [result] = appendAssistantBranches([message], message.id, [{ id: 'extra', modelId: 'm2', modelLabel: '模型二' }]);
+    expect(result?.branches[1]).toEqual({ ...extra, modelId: 'm2', modelLabel: '模型二' });
+  });
+
   it('首次展示仍有独立分支生成的标签，忽略已移除的标签', () => {
     const makePromptTab = (id: string): PromptTabDefinition => ({
       id, name: id, defaultText: '', triggerPrompt: null, preferredModelId: '', autoTrigger: false, promptTabState: null,

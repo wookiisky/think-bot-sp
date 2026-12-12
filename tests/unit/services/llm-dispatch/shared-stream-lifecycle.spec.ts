@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { createDefaultConfig, modelConfigSchema } from '../../../../src/domain/config/config-schema';
+import type { ConversationRecord } from '../../../../src/domain/conversation/conversation-state';
+import { buildConversationStorageKey } from '../../../../src/shared/storage-keys';
 import { createChromeLocalAdapter } from '../../../../src/repositories/chrome-local-adapter';
 import { createConversationRepository } from '../../../../src/repositories/conversation-repository';
 import { createChatDispatchService, type ChatStreamEvent } from '../../../../src/services/llm-dispatch/chat-dispatch-service';
@@ -18,7 +20,8 @@ const createFixture = ({ parallel = false, supportsImages = {} }: { parallel?: b
     supportsImages: supportsImages[id] ?? false, order: 0, deletedAt: null,
   }));
   const config = createDefaultConfig({ models, basic: { parallelModelIds: parallel ? ['other'] : [] } });
-  const repository = createConversationRepository(createChromeLocalAdapter(createFakeStorageArea()));
+  const storage = createFakeStorageArea();
+  const repository = createConversationRepository(createChromeLocalAdapter(storage));
   const events: ChatStreamEvent[] = [];
   const streamText = vi.fn<Parameters<typeof createChatDispatchService>[0]['streamText']>(async () => ({
     textStream: (async function* () { yield 'answer'; })(),
@@ -31,21 +34,99 @@ const createFixture = ({ parallel = false, supportsImages = {} }: { parallel?: b
     }),
   };
   const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
+  const configRepository = {
+    getConfig: vi.fn(async () => config),
+    getModelById: vi.fn(async (id: string) => models.find((model) => model.id === id) ?? null),
+  };
   const service = createChatDispatchService({
-    configRepository: {
-      getConfig: async () => config,
-      getModelById: async (id) => models.find((model) => model.id === id) ?? null,
-    },
+    configRepository,
     conversationRepository: repository,
     providerRegistry,
     portBus: { publishToPromptTab: (event) => { events.push(event); } },
     streamText,
     logger,
   });
-  return { repository, service, streamText, events, providerRegistry, models, logger };
+  return { repository, service, streamText, events, providerRegistry, models: config.models, logger, storage, configRepository };
 };
 
 afterEach(() => vi.useRealTimers());
+
+describe('调度准备阶段', () => {
+  it.each(['send', 'retry-user', 'retry-assistant'] as const)('%s 保存新占位失败时，未提交的用户消息和历史裁剪都不可见', async (operation) => {
+    const { storage, service, streamText, repository } = createFixture();
+    const original = await service.dispatchChat(request);
+    await original.done;
+    await (await service.dispatchChat({ ...request, content: '第二个问题' })).done;
+    const before = storage.dump();
+    streamText.mockClear();
+    const write = storage.set;
+    storage.set = async (values) => {
+      // 精确拒绝包含新助手占位的会话写入，使旧实现的上一次写入仍然成功。
+      const conversation = values[buildConversationStorageKey(scope.normalizedUrl, scope.promptTabId)] as ConversationRecord | undefined;
+      if (conversation?.messages.at(-1)?.branches.some((branch) => branch.status === 'loading')) {
+        throw new Error('保存占位失败');
+      }
+      await write(values);
+    };
+    const start = operation === 'send'
+      ? service.dispatchChat({ ...request, rollbackOnFailure: true })
+      : operation === 'retry-user'
+        ? service.retryUserMessage({ ...scope, messageId: original.userMessageId!, pageContent: '' })
+        : service.retryMessage({ ...scope, messageId: original.messageId, branchId: original.branchId, pageContent: '' });
+    await expect(start).rejects.toThrow('保存占位失败');
+    expect(streamText).not.toHaveBeenCalled();
+    expect(storage.dump()).toEqual(before);
+    expect((await repository.getConversation(scope.normalizedUrl, scope.promptTabId))?.messages).toHaveLength(4);
+  });
+
+  it('用户重试保留原问题的展示文本、图片和编辑时间', async () => {
+    const { repository, service } = createFixture({ supportsImages: { main: true } });
+    const original = await service.dispatchChat({ ...request, displayText: '概括', images: ['data:image/png;base64,AAA'] });
+    await original.done;
+    const user = (await repository.getConversation(scope.normalizedUrl, scope.promptTabId))!.messages[0];
+    await (await service.retryUserMessage({ ...scope, messageId: original.userMessageId!, pageContent: '' })).done;
+    const result = await repository.getConversation(scope.normalizedUrl, scope.promptTabId);
+    expect(result?.messages[0]).toEqual(user);
+    expect(result?.messages[1]?.id).not.toBe(original.messageId);
+  });
+
+  it('重试原助手分支仅替换目标回答并裁剪后续轮次', async () => {
+    const { repository, service, streamText } = createFixture({ parallel: true });
+    const original = await service.dispatchChat(request);
+    await original.done;
+    await (await service.dispatchChat({ ...request, content: '第二个问题' })).done;
+    const previous = await repository.getConversation(scope.normalizedUrl, scope.promptTabId);
+    const sibling = previous!.messages[1]!.branches[1];
+    streamText.mockImplementationOnce(async () => ({
+      textStream: (async function* () { yield '新回答'; })(),
+    }));
+    const retry = await service.retryMessage({
+      ...scope, messageId: original.messageId, branchId: original.branchId, pageContent: '',
+    });
+    await retry.done;
+    const result = await repository.getConversation(scope.normalizedUrl, scope.promptTabId);
+    expect(result?.messages).toHaveLength(2);
+    expect(result?.messages[1]?.branches).toEqual([
+      expect.objectContaining({ id: original.branchId, content: '新回答', status: 'done' }), sibling,
+    ]);
+  });
+
+  it('每次调度只加载一次完整配置，所有主模型和补充分支共用当次快照', async () => {
+    const { configRepository, service } = createFixture({ parallel: true });
+    const original = await service.dispatchChat(request);
+    await original.done;
+    expect(original.branches).toHaveLength(2);
+    const replay = { ...scope, messageId: original.messageId, pageContent: '' };
+    await (await service.retryMessage({ ...replay, branchId: original.branchId })).done;
+    const [extra] = await service.expandBranches({ ...replay, modelId: 'other' });
+    await extra!.done;
+    const user = { ...scope, messageId: original.userMessageId!, pageContent: '' };
+    await (await service.retryUserMessage(user)).done;
+    await (await service.editUserMessage({ ...user, content: '新问题' })).done;
+    expect(configRepository.getConfig).toHaveBeenCalledTimes(5);
+    expect(configRepository.getModelById).not.toHaveBeenCalled();
+  });
+});
 
 describe('shared stream lifecycle', () => {
   it.each(['send', 'edit', 'retry'] as const)('%s batches writes while preserving persisted and published text', async (operation) => {
@@ -68,6 +149,50 @@ describe('shared stream lifecycle', () => {
     expect(conversation?.messages.find((message) => message.id === session.messageId)?.content).toBe('段'.repeat(1000));
     expect(events.filter((event) => event.type === 'CHAT_STREAM_CHUNK').map((event) => event.chunk).join('')).toBe('段'.repeat(1000));
     expect(events.at(-1)).toMatchObject({ type: 'LOADING_STATE_UPDATE', status: 'done' });
+  });
+
+  it('整轮开始和结束保留前后新增的独立分支，恢复锚点跟随仍在运行的请求', async () => {
+    const { repository, service, streamText } = createFixture();
+    const original = await service.dispatchChat(request);
+    await original.done;
+    const loading = () => repository.getLoadingState(scope.normalizedUrl, scope.promptTabId);
+    let finishTurn!: () => void;
+    const turnGate = new Promise<void>((resolve) => { finishTurn = resolve; });
+    streamText.mockImplementation(async ({ messages }) => ({
+      textStream: (async function* () {
+        if (messages.at(-1)?.content === 'next') await turnGate;
+        else await new Promise(() => {});
+        yield 'answer';
+      })(),
+    }));
+    const expand = async () => (await service.expandBranches({ ...scope, modelId: 'other', messageId: original.messageId, pageContent: '' }))[0]!;
+    const before = await expand();
+    const turn = await service.dispatchChat({ ...request, content: 'next' });
+    const after = await expand();
+    await vi.waitFor(() => expect(streamText).toHaveBeenCalledTimes(4));
+    const during = await loading();
+    finishTurn();
+    await turn.done;
+    const afterTurn = await loading();
+    after.cancel();
+    await after.done;
+    const last = await loading();
+    before.cancel();
+    await before.done;
+    expect(during).toMatchObject({
+      sessionId: turn.sessionId, resumeTarget: { messageId: turn.messageId },
+      branchStates: [{ branchId: before.branchId }, { branchId: after.branchId }],
+    });
+    expect(afterTurn).toMatchObject({
+      promptTabStatus: 'idle', startedAt: null, sessionId: after.sessionId,
+      resumeTarget: { messageId: original.messageId, branchId: after.branchId },
+      branchStates: [{ branchId: before.branchId }, { branchId: after.branchId }],
+    });
+    expect(last).toMatchObject({
+      sessionId: before.sessionId, resumeTarget: { messageId: original.messageId, branchId: before.branchId },
+      branchStates: [{ branchId: before.branchId }],
+    });
+    await expect(loading()).resolves.toBeNull();
   });
 
   it('旧请求完成时保留已接管标签的新请求 loading', async () => {
@@ -371,5 +496,48 @@ describe('session registry rejection cleanup', () => {
     await oldDone;
     expect(registry.cancelSession({ ...scope, sessionId: 'same' })).toBe(true);
     expect(cancel).toHaveBeenCalledOnce();
+  });
+});
+
+describe('同一页面和标签的整轮发送互斥', () => {
+  it('启动和生成期间拒绝重复发送，允许其他页面、标签和独立分支，取消后允许下一轮', async () => {
+    const { repository, service, streamText } = createFixture();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    streamText.mockImplementationOnce(async () => ({
+      textStream: (async function* () { await gate; yield '第一轮'; })(),
+    }));
+    const onAccepted = vi.fn().mockResolvedValue(undefined);
+    const first = service.dispatchChat({ ...request, onAccepted });
+    const duplicate = service.dispatchChat({ ...request, onAccepted, content: '重复问题' });
+    const session = await first;
+    try {
+      await expect(duplicate).rejects.toThrow('TURN_IN_PROGRESS');
+      expect(onAccepted).toHaveBeenCalledOnce();
+      await expect(service.dispatchChat(request)).rejects.toThrow('TURN_IN_PROGRESS');
+      const [extra] = await service.expandBranches({ ...scope, pageContent: '', modelId: 'other', messageId: session.messageId });
+      expect((await extra!.done).status).toBe('done');
+      for (const other of [{ promptTabId: 'chat' }, { normalizedUrl: 'https://example.com/other' }]) {
+        const otherSession = await service.dispatchChat({ ...request, ...other });
+        expect((await otherSession.done).status).toBe('done');
+      }
+      const conversation = await repository.getConversation(scope.normalizedUrl, scope.promptTabId);
+      expect(conversation?.messages.map((message) => message.role)).toEqual(['user', 'assistant']);
+    } finally {
+      session.cancel();
+      release();
+      await session.done;
+    }
+    expect((await (await service.dispatchChat(request)).done).status).toBe('done');
+  });
+
+  it('准备阶段失败后释放标签，重放与发送不能同时裁剪同一份历史', async () => {
+    const { service } = createFixture();
+    await expect(service.dispatchChat({ ...request, modelId: 'missing' })).rejects.toThrow();
+    const original = await service.dispatchChat(request);
+    await original.done;
+    const retry = service.retryUserMessage({ ...scope, messageId: original.userMessageId!, pageContent: '' });
+    await expect(service.dispatchChat(request)).rejects.toThrow('TURN_IN_PROGRESS');
+    await (await retry).done;
   });
 });

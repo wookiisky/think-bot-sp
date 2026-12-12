@@ -1,3 +1,4 @@
+import type { ChatDispatchInput } from '../llm-dispatch/dispatch-types';
 import { normalizePageUrl } from '../../domain/page/page-schema';
 import type { Logger } from '../logger/logger';
 import {
@@ -188,24 +189,7 @@ type BlacklistRepository = {
 
 type ChatDispatchService = {
   /** 发起主聊天流。 */
-  dispatchChat: (input: {
-    /** 归一化页面 URL。 */
-    normalizedUrl: string;
-    /** promptTab 稳定 id。 */
-    promptTabId: string;
-    /** 模型 id。 */
-    modelId: string;
-    /** 用户文本。 */
-    content: string;
-    /** 用户消息展示文本。 */
-    displayText?: string;
-    /** 用户图片。 */
-    images: string[];
-    /** 当前请求要带给模型的页面正文。 */
-    pageContent: string;
-    /** 失败时是否回滚本轮新增消息。 */
-    rollbackOnFailure?: boolean;
-  }) => Promise<MainChatSession>;
+  dispatchChat: (input: ChatDispatchInput) => Promise<MainChatSession>;
   /** 编辑目标用户消息并重发。 */
   editUserMessage: (input: {
     /** 归一化页面 URL。 */
@@ -408,25 +392,22 @@ export const createSidebarCommandHandler = ({
           throw new Error('unsupported command: SEND_CHAT');
         }
         const normalizedUrl = normalizePageUrl(command.pageUrl);
-        const initializedAt = now();
-        const page =
-          (await pageRepository.setIncludePageContent?.({
-            normalizedUrl,
-            url: command.pageUrl,
-            includePageContent: command.includePageContent,
-          })) ?? (await pageRepository.getPage(normalizedUrl));
-        const promptTabState = page?.promptTabStates.find((item) => item.promptTabId === command.promptTabId) ?? null;
-        if (promptTabState?.initializedAt === null || !promptTabState) {
-          await pageRepository.setPromptTabState?.({
-            normalizedUrl,
-            url: command.pageUrl,
-            promptTabId: command.promptTabId,
-            initializedAt,
-            autoTriggerStatus: promptTabState?.autoTriggerStatus === 'error' ? 'idle' : promptTabState?.autoTriggerStatus ?? 'idle',
-          });
-        }
-
-        const dispatchInput: Parameters<ChatDispatchService['dispatchChat']>[0] = {
+        const page = await pageRepository.getPage(normalizedUrl);
+        const dispatchInput: ChatDispatchInput = {
+          onAccepted: async () => {
+            if (command.pageContentScope !== 'request') {
+              await pageRepository.setIncludePageContent?.({
+                normalizedUrl, url: command.pageUrl, includePageContent: command.includePageContent,
+              });
+            }
+            const state = page?.promptTabStates.find((item) => item.promptTabId === command.promptTabId);
+            if (state?.initializedAt == null) {
+              await pageRepository.setPromptTabState?.({
+                normalizedUrl, url: command.pageUrl, promptTabId: command.promptTabId, initializedAt: now(),
+                autoTriggerStatus: state?.autoTriggerStatus === 'error' ? 'idle' : state?.autoTriggerStatus ?? 'idle',
+              });
+            }
+          },
           normalizedUrl,
           promptTabId: command.promptTabId,
           modelId: command.modelId,

@@ -23,6 +23,8 @@ export type ChatDispatchInput = {
   images: string[];
   /** 当前请求真正附带的页面正文。 */
   pageContent: string;
+  /** 占用标签并验证模型后才更新页面状态，拒绝重复发送时不写入。 */
+  onAccepted?: () => Promise<void>;
   /** 失败时是否回滚本轮新增消息。 */
   rollbackOnFailure?: boolean;
 };
@@ -125,9 +127,7 @@ export type ChatDispatchServiceDeps = {
   /** 配置仓储。 */
   configRepository: {
     /** 读取完整配置。 */
-    getConfig?: () => Promise<ExtensionConfig>;
-    /** 按 id 读取模型。 */
-    getModelById: (_modelId: string) => Promise<ModelConfig | null>;
+    getConfig: () => Promise<ExtensionConfig>;
   };
   /** provider 解析器。 */
   providerRegistry: {
@@ -144,9 +144,7 @@ export type ChatDispatchServiceDeps = {
     | 'removeBranchLoadingState'
     | 'getConversation'
     | 'appendUserMessage'
-    | 'appendAssistantMessage'
     | 'editUserMessage'
-    | 'truncateMessagesAfter'
     | 'rollbackTurnMessages'
     | 'appendAssistantBranch'
     | 'appendAssistantBranchChunk'

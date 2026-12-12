@@ -170,6 +170,7 @@ long-lived port 事件：
 - `CHAT_STREAM_FAILED / BRANCH_STREAM_FAILED` 会在 `port-bus` 内按 `normalizedUrl + promptTabId` 短暂缓存；若 UI 订阅晚于失败事件，绑定后会补发最近失败事件，用于本地展示错误正文。
 - side panel 重开后，通过 `SUBSCRIBE_SIDEBAR_STREAM` 触发 `RESTORE_LOADING` 重新订阅。
 - 所有会改变历史或页面状态的动作都必须经由 one-shot command 进入 background，不允许 UI 直接绕过消息层访问仓储。
+- `SEND_CHAT` 的 `pageContentScope` 省略或为 `page` 时，受理后保存页面级正文开关。快捷输入传 `request`，仅本次带入正文。并发请求被拒绝时不写页面状态，工作台撤回该次临时消息并保留草稿。
 - 自动触发不暴露新的 one-shot command；由“侧边栏打开流程”的 `RE_EXTRACT_CONTENT` 成功后的 background 编排直接复用 `dispatchChat` 和现有流式 port 管线。
 - 手动发送、用户编辑、用户重试和自动触发统一用 `registerTurn({ coordinator, branchSessions, scope })` 注册生命周期。协调器只按页面与标签索引，附加分支同时按分支 id 索引；独立的助手重试与新增分支仍使用 `register`。
 - 页面或标签取消须等待所有注册生命周期收尾；注册表只释放仍对应同一条记录的会话，旧会话失败或完成不能移除同 id 的新会话。

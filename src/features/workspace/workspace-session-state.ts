@@ -17,17 +17,17 @@ export const getWorkspaceSessionUpdate = (event: SidebarPortEvent): WorkspaceSes
       return { activeSessionId: event.sessionId, restoreMessageId: event.messageId };
     case 'BRANCH_STREAM_STARTED':
       return { startedSessionId: event.sessionId };
+    case 'CHAT_STREAM_FINISHED':
+      return { terminalSessionId: event.sessionId };
     case 'BRANCH_STREAM_FINISHED':
     case 'BRANCH_STREAM_FAILED':
     case 'BRANCH_STREAM_CANCELLED':
-    case 'CHAT_STREAM_FINISHED':
-      return { terminalSessionId: event.sessionId };
     case 'CHAT_STREAM_FAILED':
     case 'CHAT_STREAM_CANCELLED':
       return { activeSessionId: null, restoreMessageId: null, terminalSessionId: event.sessionId };
     case 'LOADING_STATE_UPDATE':
       return event.status !== 'loading'
-        ? { activeSessionId: null, restoreMessageId: null, ...(event.sessionId ? { terminalSessionId: event.sessionId } : {}) }
+        ? { activeSessionId: null, restoreMessageId: null, terminalSessionId: event.sessionId }
         : null;
     default:
       return null;

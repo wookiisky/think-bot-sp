@@ -211,3 +211,32 @@ describe('consumeBufferedTextStream', () => {
     expect(write).not.toHaveBeenCalled();
   });
 });
+
+it('写入耗时较高时延长下一批的合并窗口，恢复后继续按 50ms 刷新', async () => {
+  vi.useFakeTimers();
+  const source = controlledStream();
+  const write = vi.fn(async (_text: string) => {}).mockImplementationOnce(
+    () => new Promise<void>((resolve) => setTimeout(resolve, 10)),
+  );
+  const done = consumeBufferedTextStream(source.stream, { signal: new AbortController().signal, write });
+  await settle();
+  source.push('首包');
+  await settle();
+  expect(write).toHaveBeenCalledWith('首包');
+  await vi.advanceTimersByTimeAsync(10);
+  source.push('甲');
+  await vi.advanceTimersByTimeAsync(60);
+  expect(write).toHaveBeenCalledTimes(1);
+  source.push('乙');
+  await vi.advanceTimersByTimeAsync(40);
+  expect(write).toHaveBeenLastCalledWith('甲乙');
+  source.push('丙');
+  await vi.advanceTimersByTimeAsync(50);
+  expect(write).toHaveBeenLastCalledWith('丙');
+  source.push('尾包');
+  await settle();
+  source.end();
+  await done;
+  expect(write.mock.calls.flat().join('')).toBe('首包甲乙丙尾包');
+  expect(vi.getTimerCount()).toBe(0);
+});
